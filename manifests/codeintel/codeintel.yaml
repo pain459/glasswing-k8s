@@ -376,7 +376,7 @@ spec:
             - name: ZOEKT_IMAGE
               value: "ghcr.io/sourcegraph/zoekt:latest"
             - name: MC_IMAGE
-              value: "cgr.dev/chainguard/mc:latest"
+              value: "minio/mc:latest"
             - name: ZOEKT_STATEFULSET
               value: "codeintel-zoekt"
             - name: ZOEKT_FILE_LIMIT
@@ -604,7 +604,7 @@ spec:
     spec:
       initContainers:
         - name: shard-sync
-          image: cgr.dev/chainguard/mc:latest
+          image: minio/mc:latest
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
