@@ -1,10 +1,12 @@
 # Dagu — workflow scheduler (cron jobs, shell steps, Web UI).
 # Fresh k8s-native setup (nothing inherited from the decommissioned compose pool).
 # hostNetwork: UI binds 192.168.68.62:30125 directly (no NodePort). DAG steps reach
-# services via in-cluster DNS (<svc>.<ns>.svc). No docker socket, no hostPath —
-# DAG definitions ship via ConfigMap (gitOps source of truth).
+# services via in-cluster DNS (<svc>.<ns>.svc). DAG definitions ship via ConfigMap
+# (gitOps source of truth).
 # Auth: basic mode — username admin, password from dagu-auth-secrets (mounted file).
 # PVC: run history, logs, settings under /var/lib/dagu. DAGs mounted read-only at /dags.
+# RBAC: dagu-sa (dagu-rbac.yaml) — DAGs trigger k8s Jobs via the hostPath-mounted
+# kubectl binary (dreaming: Dagu DAG -> kubectl create job --from=cronjob/dreaming).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,6 +28,7 @@ spec:
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
+      serviceAccountName: dagu-sa
       securityContext:
         seccompProfile: { type: RuntimeDefault }
       containers:
@@ -58,6 +61,7 @@ spec:
             - { name: data, mountPath: /var/lib/dagu }
             - { name: dags, mountPath: /dags, readOnly: true }
             - { name: auth, mountPath: /etc/dagu-auth, readOnly: true }
+            - { name: kubectl, mountPath: /usr/local/bin/kubectl, readOnly: true }
           resources:
             requests: { memory: 128Mi, cpu: 100m }
             limits: { memory: 512Mi }
@@ -87,6 +91,10 @@ spec:
         - name: auth
           secret:
             secretName: dagu-auth-secrets
+        - name: kubectl
+          hostPath:
+            path: /usr/bin/kubectl
+            type: File
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

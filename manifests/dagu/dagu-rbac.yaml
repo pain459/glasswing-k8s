@@ -1,0 +1,49 @@
+# Dagu RBAC — the scheduler triggers k8s Jobs (dreaming migration: Dagu DAG
+# runs `kubectl create job --from=cronjob/dreaming`). Least privilege: jobs
+# lifecycle + pod/log reads, scoped to the glasswing namespace. The kubectl
+# binary is hostPath-mounted into the dagu pod (single node); in-cluster
+# SA config (KUBERNETES_SERVICE_HOST + token) authenticates it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dagu-sa
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dagu-job-trigger
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get"]          # `kubectl create job --from=cronjob/<name>` reads it
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dagu-job-trigger
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dagu-job-trigger
+subjects:
+  - kind: ServiceAccount
+    name: dagu-sa
+    namespace: glasswing

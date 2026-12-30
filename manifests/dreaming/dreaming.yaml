@@ -1,8 +1,10 @@
 # Dreaming — nightly offline memory consolidation (agent dreaming).
-# Migrated from the project_glasswing compose stack (stacks/dreaming + the Dagu
-# DAG stacks/dagu/dags/dreaming.yaml, schedule "30 3 * * *"). Dagu is replaced by
-# a native k8s CronJob; the worker image is built containerd-native by
-# scripts/17-build-dreaming.sh (source of truth: project_glasswing/stacks/dreaming).
+# MIGRATED: the schedule is owned by the Dagu DAG `dreaming` (dagu-dags ConfigMap,
+# "30 3 * * *"), which triggers this CronJob's template via
+# `kubectl create job --from=cronjob/dreaming`. The CronJob is SUSPENDED and kept
+# purely as the Job template (spec + env + secrets). The worker image is built
+# containerd-native by scripts/17-build-dreaming.sh (source of truth:
+# project_glasswing/stacks/dreaming).
 #
 # The dreamer (stacks/dreaming/dream.py) is a ONE-SHOT worker: it reads the Open
 # Notebook ledger, consolidates aged Session/Checkpoint notes into Digest notes
@@ -20,7 +22,8 @@
 #
 # Schedule: nightly 03:30 — between postgres-backup (03:15) and minio-backup (04:00),
 # when the GPU is idle (ninfer max-concurrency=1; the dreamer gets the slot).
-# Manual run: kubectl create job dream-manual --from=cronjob/dreaming -n glasswing
+# Manual run: trigger the `dreaming` DAG in the Dagu UI (http://192.168.68.62:30125),
+#   or directly: kubectl create job dream-manual --from=cronjob/dreaming -n glasswing
 #   (add DREAM_MODE=dry-run or plan-only for a no-write test).
 apiVersion: batch/v1
 kind: CronJob
@@ -32,6 +35,9 @@ metadata:
     app.kubernetes.io/part-of: dreaming
 spec:
   schedule: "30 3 * * *"
+  # SUSPENDED — the Dagu DAG `dreaming` owns the schedule; this CronJob is the
+  # Job template only (kubectl create job --from=cronjob/dreaming).
+  suspend: true
   # Forbid: one dream at a time (ninfer single-concurrency; no overlapping runs).
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3

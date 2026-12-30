@@ -43,3 +43,48 @@ data:
           done
           exit $fail
         timeout_sec: 120
+  dreaming.yaml: |
+    # Dreaming — nightly agent memory consolidation (03:30).
+    # Schedule owned by Dagu; the native CronJob is suspended and serves as the
+    # Job template. Triggers via kubectl (dagu-sa RBAC; kubectl hostPath-mounted
+    # into this pod), waits for completion (up to 90 min), then streams the log.
+    # Worker: glasswing/dreaming (one-shot; see manifests/dreaming/dreaming.yaml).
+    name: dreaming
+    description: "Nightly agent dreaming: consolidate Open Notebook memory into digests"
+
+    schedule:
+      - "30 3 * * *"        # Nightly 03:30 — between postgres-backup (03:15) and minio-backup (04:00)
+    overlap_policy: skip
+
+    steps:
+      - id: trigger
+        run: |
+          JOB="dreaming-$(date +%s)"
+          echo "$JOB" > /tmp/dream-job-name
+          kubectl create job "$JOB" --from=cronjob/dreaming
+          echo "Triggered job: $JOB"
+        timeout_sec: 60
+      - id: wait
+        run: |
+          JOB=$(cat /tmp/dream-job-name)
+          deadline=$(($(date +%s) + 5400))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            cond=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
+            if [ "$cond" = "Complete" ]; then
+              echo "Job $JOB completed"
+              exit 0
+            fi
+            if [ "$cond" = "Failed" ]; then
+              echo "Job $JOB failed"
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Timeout waiting for $JOB"
+          exit 1
+        timeout_sec: 5500
+      - id: logs
+        run: |
+          JOB=$(cat /tmp/dream-job-name)
+          kubectl logs "job/$JOB" --tail=100 || true
+        timeout_sec: 120

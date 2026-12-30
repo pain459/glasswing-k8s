@@ -68,7 +68,8 @@ DAG definitions ship via ConfigMap `dagu-dags` (gitOps source of truth).
 
 **Next app port: 30126.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, open-notebook-mcp
-`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (CronJob, no service).
+`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (CronJob SUSPENDED —
+schedule owned by the Dagu DAG `dreaming`, job triggered via kubectl).
 
 ## For agents
 
