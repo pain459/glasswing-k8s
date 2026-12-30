@@ -28,27 +28,24 @@ data:
     gateways:
       default:
         port: 3000
-    routes:
-      - policies:
-          cors:
-            allowOrigins: ["*"]
-            allowHeaders: ["*"]
-            exposeHeaders: ["Mcp-Session-Id"]
-        backends:
-          - mcp:
-              failureMode: failOpen
-              server:
-                name: glasswing-mcp-gateway
-                version: "1.0.0"
-                title: Glasswing MCP Gateway
-                instructions: "Unified gateway for the glasswing MCP tool servers."
-              targets:
-                # Tool names are prefixed with the target name when there are
-                # multiple targets. Register only WORKING stacks — add each
-                # MCP server as its stack is migrated to k8s.
-                - name: open-notebook
-                  mcp:
-                    host: http://open-notebook-mcp.glasswing.svc:8000/mcp
+    # TOP-LEVEL mcp section (canonical form): the UI navigation reads THIS to
+    # show "MCP > Servers" — targets under routes[].backends[] are invisible
+    # to the UI Servers page (it shows "Get started" without an mcp section).
+    # MCP is served on the gateway port at /mcp (no mcp.port needed).
+    mcp:
+      failureMode: failOpen
+      server:
+        name: glasswing-mcp-gateway
+        version: "1.0.0"
+        title: Glasswing MCP Gateway
+        instructions: "Unified gateway for the glasswing MCP tool servers."
+      targets:
+        # Tool names are prefixed with the target name when there are
+        # multiple targets. Register only WORKING stacks — add each
+        # MCP server as its stack is migrated to k8s.
+        - name: open-notebook
+          mcp:
+            host: http://open-notebook-mcp.glasswing.svc:8000/mcp
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
     ui: {}
