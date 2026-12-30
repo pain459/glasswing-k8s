@@ -29,6 +29,11 @@ spec:
           ports:
             - containerPort: 5230
               name: http
+          env:
+            - name: MEMOS_PORT
+              value: "5230"
+            - name: MEMOS_DATA
+              value: "/var/opt/memos"
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
