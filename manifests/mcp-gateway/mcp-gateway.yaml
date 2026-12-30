@@ -127,6 +127,18 @@ data:
             baseUrl: "http://ninfer.glasswing.svc:8080/v1"
             model: muse-glimmer-1.5-30b-iq3xxs
             apiKey: "$NINFER_API_KEY"
+        # Embeddings backend (TEI bge-small-en-v1.5, 384 dims) — serves
+        # /v1/embeddings for agents doing their own RAG. Same TEI service that
+        # feeds open-notebook vector search (embeddings.glasswing.svc/v1).
+        - name: bge-small-en-v1.5
+          provider:
+            custom:
+              formats:
+                - type: embeddings
+          params:
+            baseUrl: "http://embeddings.glasswing.svc/v1"
+            model: BAAI/bge-small-en-v1.5
+            apiKey: "tei"
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
     ui: {}
