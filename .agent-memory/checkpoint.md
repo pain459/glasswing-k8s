@@ -81,5 +81,20 @@
 ## Port registry (current)
 30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook web · 30104 open-notebook API · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30105+
 
+## MCP Gateway onboarded (DONE — de71440, Flux-applied)
+- agentgateway v1.8.1 STANDALONE mode (flat config via ConfigMap, GitOps) — single MCP endpoint NodePort 30105. UI + Tool Playground at http://192.168.68.62:30105/ui (ui: {} block serves UI on gateway port). Admin port 15000 = loopback-only.
+- Virtual-MCP multiplexing: targets federated, tool names prefixed per-target when >1 target. TARGETS TRIMMED per user: ONLY open-notebook (http://open-notebook-mcp.glasswing.svc:8000/mcp). Add others as stacks migrate.
+- failureMode: failOpen. SESSION_KEY from SealedSecret mcp-gateway-secrets (session ids encrypted; agentgateway warns + tries to write generated key to read-only CM without it).
+- open-notebook-mcp migrated: manifests/open-notebook-mcp/ — ClusterIP :8000, MCP_PATH=/mcp, STATELESS_HTTP=1, JSON_RESPONSE=1, OPEN_NOTEBOOK_URL=http://open-notebook.glasswing.svc:5055, password from open-notebook-secrets. Inbound: NO auth (bridge auths upstream).
+- VERIFIED end-to-end: initialize → session → tools/list = 33 tools (notebooks/sources/notes/chat/search/models/settings).
+- GOTCHAS (durable):
+  - MCP SDK host check (DNS-rebinding protection) 421s when Host header not in MCP_ALLOWED_HOSTS; agentgateway forwards Host PORT-LESS → allowlist needs port-less DNS entries too.
+  - Custom glasswing images live in DOCKER store; k8s uses containerd → `docker save | sudo -S ctr -n k8s.io images import -` (sudo -S eats piped stdin — save to file first). Permanent home: push to `registry` stack when migrated.
+  - open-notebook app has NO /mcp route (401 pre-auth is global middleware; 404 post-auth) — MCP = the separate open-notebook-mcp bridge (PyPI open-notebook-mcp, MCP_TRANSPORT streamable-http).
+  - agentgateway config: routes[].backends[].mcp.{targets,failureMode,server}; HTTP target = mcp.host URL; ui: {} serves UI on gateway port.
+
+## Port registry (current)
+30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook web · 30104 open-notebook API · 30105 mcp-gateway · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30106+
+
 ## Resume here
-Open Notebook done (API_URL fix: frontend calls API from BROWSER — API NodePort 30104 + API_URL env; /api/config dbStatus=online verified). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30105+, homepage entry icon /icons/<mdi>.svg → gen-homepage-icons.sh). Candidates: vikunja, kavita, searxng, vaultwarden, AI stack. Or session closure.
+MCP Gateway live with open-notebook target (33 tools). Client config: streamable HTTP http://192.168.68.62:30105/mcp. Next: migrate more MCP stacks (sequential-thinking-mcp:8004→k8s, rea-mcp:8003, steel-mcp:8002, searxng-mcp:8005 + serena) and add as gateway targets; or other compose stacks; or session closure.
