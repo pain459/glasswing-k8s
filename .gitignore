@@ -225,3 +225,6 @@ __marimo__/
 # local env
 basic_ninfer/.env
 .env
+
+# agent memory fallback buffer
+.agent-memory/
