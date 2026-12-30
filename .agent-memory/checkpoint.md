@@ -141,3 +141,10 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 - memos :30117 — neosmemo/memos:26.11.3 (pinned stable), PVC memos-data 2Gi (SQLite), MEMOS_PORT=5230 env (GOTCHA: memos binds EPHEMERAL port otherwise — "Server running on port 0"; set MEMOS_PORT explicitly). 200 OK. First account created via UI.
 - Homepage: AI group (Open WebUI) + Memos under Research; chat-outline + note-text-outline icons.
 - Port registry: next app 30118.
+
+## Headlamp onboarded (7abf26b)
+- headlamp :30118 — helm release (scripts/14-install-headlamp.sh, chart 0.47.0 kubernetes-sigs sig-ui). NOT Flux-managed (helm infra). Pod Running, HTTP 200, token auth verified (Bearer → 200).
+- GOTCHA: Kubernetes Dashboard ARCHIVED Jan 2026 (kubernetes-retired/dashboard; chart repo 404s; README recommends Headlamp). 7.x is helm-only + multi-container (Kong gateway). Headlamp = maintained successor.
+- Auth: SA headlamp-admin (cluster-admin binding); token: kubectl -n glasswing create token headlamp-admin --duration=24h. Chart SA unprivileged (clusterRoleBinding.create=false).
+- Homepage: Headlamp under Kubernetes Platform + kubernetes icon (18 icons).
+- Port registry: next app 30119.
