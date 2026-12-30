@@ -154,6 +154,11 @@ data:
             icon: /icons/view-dashboard.svg
             href: http://192.168.68.62:30101
             description: Operations Dashboard — this page
+        - Headlamp:
+            icon: /icons/kubernetes.svg
+            href: http://192.168.68.62:30118
+            description: Cluster UI (bearer-token login)
+            siteMonitor: http://192.168.68.62:30118
         - Uptime Kuma:
             icon: /icons/heart-pulse.svg
             href: http://192.168.68.62:30100

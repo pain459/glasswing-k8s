@@ -1,0 +1,18 @@
+# Headlamp values — helm release `headlamp`, namespace `glasswing`.
+# Installed by scripts/14-install-headlamp.sh (helm-managed infra, NOT Flux).
+# Port registry: 30118 → 80 (NodePort).
+#
+# Auth model: Headlamp logs in with a bearer token; every action runs with
+# that token's RBAC. The chart's own service account stays unprivileged
+# (clusterRoleBinding.create=false); login uses the headlamp-admin SA
+# (cluster-admin binding created by the script). Issue tokens with:
+#   kubectl -n glasswing create token headlamp-admin --duration=24h
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30118
+
+clusterRoleBinding:
+  # Do NOT bind the chart's own SA to cluster-admin — the pod only serves
+  # the UI; user tokens carry the identity and permissions.
+  create: false
