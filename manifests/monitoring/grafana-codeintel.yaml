@@ -1,0 +1,257 @@
+# Codeintel observability dashboard — indexes, repos, jobs, query plane, zoekt.
+# Provisioned by the Grafana sidecar via the glasswing_dashboard label (dedicated
+# key; see grafana-k8s-overview.yaml). Metrics sources: job-exporter (:8000, Postgres
+# queries), mcp (:8001, tool-call counters/histograms), zoekt-webserver (:6070).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: codeintel-dashboard
+  namespace: monitoring
+  labels:
+    glasswing_dashboard: glasswing
+    app.kubernetes.io/part-of: glasswing-monitoring
+data:
+  codeintel.json: |-
+    {
+      "uid": "glasswing-codeintel",
+      "title": "Codeintel",
+      "tags": ["codeintel", "glasswing"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "time": { "from": "now-6h", "to": "now" },
+      "editable": true,
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Repos Enabled",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "sum(repo_enabled)" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Symbols Indexed",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "sum(repo_symbols_count)" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Documents Indexed",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "sum(repo_document_count)" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Zoekt Repos",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "zoekt_list_all_stats_repos" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Zoekt Shards",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "zoekt_list_all_stats_shards" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "MCP Calls (24h)",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+          "targets": [{ "refId": "A", "expr": "sum(increase(mcp_tool_calls_total[24h]))" }],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"] },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value"
+          },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+        },
+        {
+          "id": 7,
+          "type": "table",
+          "title": "Repo Symbol Counts",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "targets": [{ "refId": "A", "expr": "repo_symbols_count", "instant": true, "format": "table" }],
+          "options": {},
+          "fieldConfig": { "defaults": {}, "overrides": [] }
+        },
+        {
+          "id": 8,
+          "type": "table",
+          "title": "Repo Health",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "targets": [
+            { "refId": "A", "expr": "repo_enabled", "instant": true, "format": "table" },
+            { "refId": "B", "expr": "repo_manifest_listed", "instant": true, "format": "table" }
+          ],
+          "transformations": [
+            { "id": "joinByField", "options": { "byField": "repo", "mode": "outer" } },
+            { "id": "organize", "options": {
+              "renameByName": {
+                "repo": "Repo",
+                "Value #A": "Enabled",
+                "Value #B": "Manifest Listed"
+              }
+            } }
+          ],
+          "options": {},
+          "fieldConfig": { "defaults": {}, "overrides": [] }
+        },
+        {
+          "id": 9,
+          "type": "table",
+          "title": "Repo Freshness",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+          "targets": [
+            { "refId": "A", "expr": "repo_last_sync_age_seconds", "instant": true, "format": "table" },
+            { "refId": "B", "expr": "repo_last_indexed_age_seconds", "instant": true, "format": "table" }
+          ],
+          "transformations": [
+            { "id": "joinByField", "options": { "byField": "repo", "mode": "outer" } },
+            { "id": "organize", "options": {
+              "renameByName": {
+                "repo": "Repo",
+                "Value #A": "Last Sync Age (s)",
+                "Value #B": "Last Indexed Age (s)"
+              }
+            } }
+          ],
+          "options": {},
+          "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Index Jobs by Status",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+          "targets": [{ "refId": "A", "expr": "sum by (status) (index_jobs_status)" }],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" }
+          },
+          "fieldConfig": {
+            "defaults": { "unit": "short", "custom": { "drawStyle": "line", "fillOpacity": 10 } },
+            "overrides": []
+          }
+        },
+        {
+          "id": 11,
+          "type": "table",
+          "title": "Index Job Detail",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+          "targets": [{ "refId": "A", "expr": "index_jobs_status", "instant": true, "format": "table" }],
+          "options": {},
+          "fieldConfig": { "defaults": {}, "overrides": [] }
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "MCP Tool Calls by Tool",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+          "targets": [{ "refId": "A", "expr": "sum by (tool) (rate(mcp_tool_calls_total[5m]))" }],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" }
+          },
+          "fieldConfig": {
+            "defaults": { "unit": "ops", "custom": { "drawStyle": "line", "fillOpacity": 10 } },
+            "overrides": []
+          }
+        },
+        {
+          "id": 13,
+          "type": "timeseries",
+          "title": "MCP Tool Duration p95",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
+          "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(mcp_tool_duration_seconds_bucket[5m]))" }],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" }
+          },
+          "fieldConfig": {
+            "defaults": { "unit": "s", "custom": { "drawStyle": "line", "fillOpacity": 10 } },
+            "overrides": []
+          }
+        },
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "Zoekt Search p95 Latency",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
+          "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(zoekt_search_duration_seconds_bucket[5m]))" }],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" }
+          },
+          "fieldConfig": {
+            "defaults": { "unit": "s", "custom": { "drawStyle": "line", "fillOpacity": 10 } },
+            "overrides": []
+          }
+        },
+        {
+          "id": 15,
+          "type": "timeseries",
+          "title": "Chunk Ingest Rate by Repo/Language",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
+          "targets": [{ "refId": "A", "expr": "sum by (repo, language) (rate(index_chunk_ingest_count[10m]))" }],
+          "options": {
+            "legend": { "displayMode": "list", "placement": "bottom" }
+          },
+          "fieldConfig": {
+            "defaults": { "unit": "ops", "custom": { "drawStyle": "line", "fillOpacity": 10 } },
+            "overrides": []
+          }
+        }
+      ]
+    }
