@@ -107,5 +107,14 @@
 - Code Map (note:ouqaj9d1i7zfucp77r1n) + Gotcha (note:vhtefxe890y7nba5xk3q) notes updated in place.
 - DECISION (user): codeintel-mcp runs on kubernetes ONLY — "think about a different way" (redesign discussion pending; source /home/ravik/src_git/codeintel-mcp). For now codeintel NOT required — AGENTS.md marks it PENDING (native grep/read fallback).
 
+## LLM layer (2026-12-30, option A — agentgateway + ninfer on k8s)
+- agentgateway now fronts BOTH MCP and LLM. Top-level `llm:` section = OpenAI-compatible :30105/v1.
+- GOTCHA: `params` is a SIBLING of `provider` (nesting under provider crashes the pod: LocalModelAIProvider enum error). Fixed 0450227.
+- ninfer on k8s: manifests/ninfer (Deployment Recreate + nvidia.com/gpu 1, ClusterIP :8080, generated ninfer-config.yaml, SealedSecret ninfer-secrets). Gateway injects NINFER_API_KEY.
+- plex CPU-only (a3e83d2) to free the 4090; host basic-ninfer stopped.
+- Registered ONLY uncensored + muse-glimmer (user decision). Resident now = qwen4-35b-a3b-gsq-iq3xxs-uncensored (2431c88, verified READY).
+- scripts/switch-model.sh + Makefile + docs/ninfer-model-switch.md: GitOps reconciler (regenerate config, patch cache/image, commit, Flux, wait+verify → SWITCH CONFIRMED). Replaces compose reconcile-model.sh + autoswitch.
+- opencode.json rewired: providers.glasswing → :30105/v1 (2 models).
+
 ## Resume here
-Gateway UI-visible (top-level mcp section, badc0db, Flux-applied); open-notebook target 33 tools. codeintel: k8s-only redesign pending (user wants a different approach; not required now). Next: app stacks (vikunja, kavita...) at NodePort 30106+, or codeintel redesign discussion, or session closure.
+LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertises uncensored+muse-glimmer; completion verified). MCP 33 tools unaffected. Switch = make ninfer-switch MODEL=<id> (waits+confirms). opencode → :30105/v1 (restart for picker). plex CPU-only. Next: remaining compose stacks, registry stack, or session closure.
