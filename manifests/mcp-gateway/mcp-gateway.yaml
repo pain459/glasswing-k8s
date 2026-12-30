@@ -232,6 +232,11 @@ spec:
                 secretKeyRef:
                   name: agentgateway-db-secrets
                   key: db-password
+            # Context7 hosted target auto-derives <NAME>_API_KEY (CONTEXT7_API_KEY)
+            # for external targets — agentgateway errors if unset. Empty = anonymous
+            # (Context7 monthly limit); set a real ctx7sk- key for higher limits.
+            - name: CONTEXT7_API_KEY
+              value: ""
           ports:
             - containerPort: 3000
               name: mcp
