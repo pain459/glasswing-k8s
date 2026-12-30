@@ -22,6 +22,14 @@ singleBinary:
     storageClass: local-path
     size: 20Gi
 
+# Explicitly zero the SimpleScalable components (chart validation requires it)
+write:
+  replicas: 0
+read:
+  replicas: 0
+backend:
+  replicas: 0
+
 # Disable scalable-mode components (not needed for single binary)
 resultsCache:
   enabled: false
@@ -30,4 +38,8 @@ chunksCache:
 memcached:
   enabled: false
 lokiCanary:
+  enabled: false
+
+# Chart's built-in test requires the canary — disable it
+test:
   enabled: false
