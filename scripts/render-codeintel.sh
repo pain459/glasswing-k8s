@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # render-codeintel.sh — Render the codeintel Helm chart (from the codeintel-mcp
 # repo) into manifests/codeintel/ for Flux to sync. Design B (see
-# codeintel-mcp/docs/kubernetes.md): the chart lives in the codeintel repo;
+# codeintel-mcp/docs/migration_guide/kubernetes.md): the chart lives in the codeintel repo;
 # glasswing-k8s consumes the RENDERED manifests.
 #
 # SINGLE SOURCE OF TRUTH: codeintel-mcp :: charts/codeintel/ (chart + values +
