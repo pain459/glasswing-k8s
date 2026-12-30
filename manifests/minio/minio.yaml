@@ -1,0 +1,193 @@
+# MinIO — self-hosted S3 object store for the codeintel stateless data tier.
+#
+# WHY: codeintel-mcp's k8s port (Option 2) makes every app pod stateless; the only
+# state lives in Postgres (shared CNPG) + MinIO (S3). zoekt index Jobs upload shards
+# to S3; zoekt-webserver syncs them from S3 into a local cache (initContainer) and is
+# rollout-restarted by the executor after new shards land — so the webserver PVC is a
+# re-populatable cache, not the source of truth. Scales horizontally (replicas + nodes);
+# the S3 seam removes the single-node RWO ceiling.
+#
+# IMAGE / EOL NOTE (2026-12): MinIO Community Edition is EOL/archived — `minio/minio`
+# on Docker Hub is deleted, quay.io is gated (401 anonymous), last community release
+# RELEASE.2025-10-15. The pullable free option is Chainguard `cgr.dev/chainguard/minio`
+# (AGPL community edition, no license key). The licensed alternative is AIStor Free
+# (`quay.io/minio/aistor/minio`, needs a license key, single-node/dev-test only).
+# Community edition = frozen code, no security patches — acceptable here because the
+# stored data is DERIVED (corpus re-cloneable, shards rebuildable) and LAN-only.
+#
+#   - ClusterIP only (in-cluster consumers: codeintel executor/Jobs + backup CronJob).
+#   - Root creds via SealedSecret minio-secrets (keys: root-user, root-password).
+#   - Backup CronJob mirrors the shards bucket to a PVC (7-day retention). Data is
+#     derived → low stakes; the backup is disaster recovery, not a correctness need.
+#   - Recreate strategy (RWO PVC, single replica).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: minio
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-backups
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: minio
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: minio
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC — single writer; no rolling surge
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minio
+    spec:
+      securityContext:
+        fsGroup: 65532      # Chainguard runs as nonroot uid 65532; PVC must be writable
+      containers:
+        - name: minio
+          image: cgr.dev/chainguard/minio:latest
+          imagePullPolicy: IfNotPresent
+          command: ["minio"]
+          args: ["server", "/data", "--console-address", ":9001"]
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-password
+          ports:
+            - containerPort: 9000
+              name: s3
+            - containerPort: 9001
+              name: console
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: s3
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 1000m
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: minio-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: minio
+spec:
+  type: ClusterIP           # in-cluster consumers only; console via port-forward
+  selector:
+    app.kubernetes.io/name: minio
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+    - name: console
+      port: 9001
+      targetPort: console
+---
+# Backup CronJob — mirrors the shards bucket to a PVC (7-day retention). Uses the
+# Chainguard `mc` client (community `minio/mc` is also gone from Docker Hub). The
+# bucket is ensured idempotently. Data is derived → disaster recovery only.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: minio-backup
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: minio
+spec:
+  schedule: "0 4 * * *"     # 04:00 UTC — after postgres-backup (03:15)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            fsGroup: 65532
+          containers:
+            - name: mc
+              image: cgr.dev/chainguard/mc:latest
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  mc alias set local http://minio.glasswing.svc:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+                  mc mb local/codeintel-shards --ignore-existing
+                  mc mirror --overwrite local/codeintel-shards /backup/codeintel-shards
+                  mc rm --older-than 168h --force --recursive /backup/codeintel-shards || true
+                  echo "minio-backup done"
+              env:
+                - name: MINIO_ROOT_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: minio-secrets
+                      key: root-user
+                - name: MINIO_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: minio-secrets
+                      key: root-password
+              volumeMounts:
+                - name: backups
+                  mountPath: /backup
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: minio-backups
