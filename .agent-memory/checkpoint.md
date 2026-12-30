@@ -63,5 +63,10 @@
 ## Port registry (current)
 30100 uptime-kuma · 30101 homepage · 30102 plex · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30103+
 
+## Plex claim flow (hostNetwork fix — 34fdcac)
+- "Not authorized / You do not have access" = unclaimed server + browser has a plex.tv session that doesn't include it. Desktop-app claim path ("Open Plex...") needs GDM discovery (UDP 32414 broadcast) — NodePort doesn't forward it → switched Plex to hostNetwork: true (dnsPolicy ClusterFirstWithHostNet). Now binds 32400 + GDM on the node; NodePort 30102 Service still routes (endpoint 192.168.68.62:32400). Verified: pod Ready, :32400 + :30102 → 302, GPU OK.
+- Claim paths: (a) Plex desktop app "Open Plex..." → GDM discovers → claim; (b) incognito web window → /web → sign in plex.tv → claim wizard.
+- After claim: name server, add libraries (/media/movies, /media/tv, /media/documentaries, /media/home-videos), enable HW transcode (Settings → Transcoder, needs Plex Pass; GPU already allocated).
+
 ## Resume here
-Plex done (user must claim via web UI + add libraries pointing at /media + enable HW transcode). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30103+, add to helm/homepage/config/services.yaml icon /icons/<mdi-name>.svg → gen-homepage-icons.sh). Or session closure.
+Plex running (hostNetwork, claimable). User claims via desktop app or incognito web. Next: migrate more compose stacks (NodePort 30103+) or session closure. NOTE: hostNetwork services bind node ports directly — watch for port conflicts (32400 now used by plex on the node).
