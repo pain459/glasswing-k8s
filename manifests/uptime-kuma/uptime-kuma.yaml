@@ -91,33 +91,11 @@ metadata:
   labels:
     app.kubernetes.io/name: uptime-kuma
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app.kubernetes.io/name: uptime-kuma
   ports:
     - name: http
       port: 3001
       targetPort: http
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: uptime-kuma
-  namespace: uptime-kuma
-  labels:
-    app.kubernetes.io/name: uptime-kuma
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
-spec:
-  ingressClassName: traefik
-  rules:
-    - host: uptime.glasswing.local
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: uptime-kuma
-                port:
-                  name: http
+      nodePort: 30100
