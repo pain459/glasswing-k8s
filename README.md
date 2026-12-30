@@ -4,6 +4,9 @@ Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder*
 
 ## Contents
 
+- `docs/` — **Project documentation** (start here): [architecture](docs/architecture.md),
+  [operations](docs/operations.md), [commands](docs/commands.md), [secrets](docs/secrets.md),
+  [model switch](docs/ninfer-model-switch.md). Index: [docs/README.md](docs/README.md)
 - `scripts/` — Reproducible, idempotent install scripts for the cluster
 - `manifests/` — Kubernetes manifests for workloads (source of truth; **FluxCD syncs everything under here**)
 - `helm/` — Bootstrap infra: Helm values + non-manifest source files (NOT synced by Flux — keep out of `manifests/`)
@@ -35,19 +38,18 @@ See `scripts/README.md` for details, individual steps, and cluster config.
 
 ## Service access model
 
-Every service is a NodePort service in the `glasswing` namespace:
+Every service is a NodePort service in the `glasswing` namespace. Full port
+registry: [docs/README.md](docs/README.md#service-directory-nodeport-registry).
+Service directory (browseable UI): **Homepage** `http://192.168.68.62:30101`.
 
-| Service | NodePort | URL |
-|---|---|---|
-| uptime-kuma | 30100 | http://192.168.68.62:30100 |
-| codeintel (control-plane) | 30119 | http://192.168.68.62:30119 |
-| (next) | 30120 | ... |
+Highlights: mcp-gateway `:30105` (MCP `/mcp` + LLM `/v1` + UI `/ui`), open-notebook
+`:30103`/`:30104`, grafana `:30110`, codeintel control-plane `:30119`. Next app
+port: **30120**. No DNS, no ingress required — kube-proxy serves NodePorts on the
+node IP directly.
 
-Port registry: `30100+` for app services; `30110-30112` reserved for monitoring.
-No DNS, no ingress required — kube-proxy serves NodePorts on the node IP directly.
-
-Gateway-only MCP stacks (ClusterIP, no UI/NodePort): `browser-mcp` (Playwright MCP,
-:8931, target `browser` — vision-capable browser automation via the gateway).
+Gateway-only stacks (ClusterIP, no NodePort/UI): `browser-mcp` (:8931),
+`embeddings` (TEI, :80), `dbhub` (:8080), `kubernetes-mcp` (:8080),
+`open-notebook-mcp` (:8000), `ninfer` (:8080), dreaming (CronJob, no service).
 
 ## Update flow (GitOps)
 
