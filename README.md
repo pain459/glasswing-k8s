@@ -5,7 +5,8 @@ Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder*
 ## Contents
 
 - `scripts/` — Reproducible, idempotent install scripts for the cluster
-- `manifests/` — Kubernetes manifests for workloads (source of truth; FluxCD syncs these)
+- `manifests/` — Kubernetes manifests for workloads (source of truth; **FluxCD syncs everything under here**)
+- `helm/` — Helm values files for bootstrap infra (NOT synced by Flux — keep out of `manifests/`)
 - `basic_ninfer/` — Standalone NInfer model runner (Docker Compose, runs alongside k8s)
 
 ## Install
