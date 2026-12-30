@@ -1,5 +1,5 @@
 # GENERATED - do not edit by hand; scripts/switch-model.sh regenerates it on model switch.
-# Active profile: qwen4gsq  (source: basic_ninfer/config/config-qwen4gsq/)
+# Active profile: qwen4gsq3xxsunc  (source: basic_ninfer/config/config-qwen4gsq3xxsunc/)
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,10 +8,74 @@ metadata:
   labels:
     app.kubernetes.io/name: ninfer
     app.kubernetes.io/component: config
-    glasswing.k8s/profile: qwen4gsq
-    glasswing.k8s/model: qwen4-35b-a3b-gsq
+    glasswing.k8s/profile: qwen4gsq3xxsunc
+    glasswing.k8s/model: qwen4-35b-a3b-gsq-iq3xxs-uncensored
   annotations:
-    glasswing.k8s/generated-from: basic_ninfer/config/config-qwen4gsq (regenerate via scripts/switch-model.sh)
+    glasswing.k8s/generated-from: basic_ninfer/config/config-qwen4gsq3xxsunc (regenerate via scripts/switch-model.sh)
 data:
-  ninfer.ini: "# NInfer router configuration for the Qwen4 35B MoE (GSQ-RCO IQ3_S) service.\n#\n# Profile-gated (qwen4gsq). Do NOT run alongside another NInfer profile:\n# all of them need the single RTX 4090.\n#\n# Runtime: ninfer-all release 2026-12-06.4 (GHCR image, commit a7482e79f37b).\n# The GSQ-RCO IQ3_S artifact needs ninfer-all from commit bd95713857 onward\n# (release 2026-12-06.2); the 2026-12-04.5 image pinned by config-qwen4ud\n# will NOT load it.\n\nhost = 0.0.0.0\nport = 8080\n\nmodels-max = 1\nmodels-autoload = true\n\nsleep-idle-seconds = 300\nmodels-switch-seconds = 30\nmodels-hold-seconds = 60\n\nmax-concurrency = 1\nstructured-output = true\nno-thinking = true\ndefault-reasoning-effort = none\n\n# Vision: the Qwen4 artifact carries the vision tower. overlay keeps it in\n# host memory and borrows device memory per image, which matters on the 24 GB\n# card alongside the pinned expert cache below (same pattern as\n# config-museglimmer).\nvision = true\nvision-residency = overlay\n\n# GSQ-RCO IQ3_S is 18.2 GB and every expert fits on a 24 GB card (upstream:\n# 15.0 GiB of weights, 15.6 with the MTP block, 4.78 GiB free after startup at\n# 8192 context). Host residency is still the safer default because it keeps\n# 262144 context reachable \u2014 at 261,666 tokens device experts go out of memory\n# while host experts keep running (MTP 165.3 / DFlash2 198.6 tok/s). Upstream\n# 4090 reference at 65,130 tokens: device 277.3 vs host 236.8 tok/s (+17%).\n# Explicit, never `auto`. With `auto` the cache sizes itself from free VRAM\n# before the weights finish loading, and startup fails with a cudaMalloc OOM.\nexpert-residency = host\n# 14336 is the value validated on this card by the config-qwen4 and\n# config-qwen4ud services.\nexpert-cache-mib = 14336\n"
-  models.ini: "# NInfer model preset for Qwen4 35B MoE (GSQ-RCO IQ3_S).\n#\n# Artifact:  WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-NInfer-v3 @ f462352c\n#            Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer  (18,232,594,688 bytes)\n#            SHA-256 94b9e2c656400b2b3d3193862b73630cc76b3cb764ae95bb43d4721dbd3280cf\n#\n# PLE table: WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3 @ 4ea4fc26\n#            Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer (11,520,262,144 bytes)\n#            SHA-256 3e80ff27db61a06ada8e8357b68be81318159396b86e38254c9fa235d56c7c24\n#\n# The published artifact does NOT embed the n-gram table; it names it.\n# ngram-table below is a hard requirement, not an optimization.\n#\n# STOCK / CENSORED. This is the unmodified ISTA-DASLab GSQ-RCO quantization.\n# The uncensored control-vector path is unavailable for this model family:\n# ninfer-all refuses --control-vector* and LoRA at startup for\n# Qwen3.8-Flash-Next and its derivatives, and Qwen4-35B-A3B runs as\n# Qwen4ExpForCausalLM, \"a form of Qwen3.8-Flash-Next\" (docs/serving.md).\n# Use qwen4-35b-a3b-gsq-iq3xxs-uncensored for uncensored behaviour.\n#\n# Keys that are load-bearing and easy to lose:\n#   load-on-startup = true   \u2014 without it the router registers the model but\n#                              leaves it \"unloaded\"; models-autoload in\n#                              ninfer.ini does not cover a --models-preset catalog.\n#   expert-cache-mib         \u2014 when used (MoE), pin an explicit integer in\n#                              ninfer.ini, never `auto` (auto OOMs at weight load).\n#   ngram-table              \u2014 hard requirement when the artifact names the\n#                              table instead of embedding it.\n\n[*]\n# Native context ceiling. Beyond 262144 requires --rope-yarn, which upstream\n# states \"changes every answer, short ones too\". Do not raise without an\n# explicit quality decision.\nmax-context = 262144\n\nkv-capacity = auto\nkv-headroom-mib = 4096\n# rk4v4: 6.6 KiB a position vs bf16's 24 KiB. Same choice as config-qwen4ud.\nkv-dtype = rk4v4\ngdn-state-fp16 = true\n\nmax-concurrency = 1\nhost-cache-mib = 16384\nprefill-chunk = 4096\ndevice-profile = auto\nrecover-invariant-failures = true\n\n# The artifact carries the MTP block, its proposal head, and RadixArk's\n# DFlash2 drafter. MTP is the validated arm at long context; DFlash2 wins on\n# math/code without thinking and loses on prose. Upstream RTX 3090 at 8K:\n# MTP auto 271.3 AIME / 254.3 code / 190.9 prose vs DFlash2 6 drafts\n# 390.3 / 309.0 / 175.9.\nspec = mtp\ndraft-tokens = 2\ndraft-min-p = 0\n\n# PLE n-gram copy proposals are not available for this model family.\nngram-draft-tokens = 0\n\n# Hard dependency: the artifact names this table rather than embedding it.\nngram-table = /models/qwen4-gsq/Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer\n\n[qwen4-35b-a3b-gsq]\nmodel = /models/qwen4-gsq/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-ninfer-v3.ninfer\nload-on-startup = true\n"
+  ninfer.ini: '# NInfer router configuration for the Qwen4 35B MoE (GSQ-RCO IQ3_XXS Uncensored) service.
+
+    #
+
+    # Profile-gated (qwen4gsq3xxsunc). Do NOT run alongside the other NInfer services:
+
+    # all of them need the single RTX 4090.
+
+    #
+
+    # Runtime: ninfer-all release 2026-12-24.2 (cuda12.9-ec9fbf6a9003).
+
+    # Host experts are the safe baseline on 24 GB: device experts OOM near 261k
+
+    # context on this family, while host residency keeps 262144 reachable.
+
+
+    host = 0.0.0.0
+
+    port = 8080
+
+
+    models-max = 1
+
+    models-autoload = true
+
+
+    sleep-idle-seconds = 300
+
+    models-switch-seconds = 30
+
+    models-hold-seconds = 60
+
+
+    max-concurrency = 1
+
+    structured-output = true
+
+    no-thinking = true
+
+    default-reasoning-effort = none
+
+
+    # Vision: the Qwen4 artifact carries the vision tower. overlay keeps it in
+
+    # host memory and borrows device memory per image, which matters on the 24 GB
+
+    # card alongside the pinned expert cache below (same pattern as
+
+    # config-museglimmer).
+
+    vision = true
+
+    vision-residency = overlay
+
+
+    # Explicit, never `auto`. With `auto` the cache sizes itself from free VRAM
+
+    # before the weights finish loading, and startup fails with a cudaMalloc OOM.
+
+    expert-residency = host
+
+    expert-cache-mib = 14336
+
+    '
+  models.ini: "# NInfer model preset for Qwen4 35B MoE (GSQ-RCO IQ3_XXS Uncensored).\n#\n# Artifact:  WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-NInfer-all @ a34345d6\n#            Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer (17,282,912,512 bytes)\n#            SHA-256 bbcb5eb33261278e528545b193057efe8d8e542eda5c921015bea70895c9176a\n#\n# PLE table: WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3 @ f11ba7ad\n#            Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer (40,960,921,600 bytes)\n#            SHA-256 2dae82829102881527d4f8401146638d121c784cdbd622dd7661d9a6ae3d5c7b\n#\n# Uncensored build: refusal directions merged into 39 output matrices; no\n# control vector or LoRA needed (and --control-vector*/LoRA are refused for\n# Qwen3.8-Flash-Next derivatives like Qwen4ExpForCausalLM anyway).\n#\n# Runtime: ninfer-all 2026-12-24.2 (cuda12.9-ec9fbf6a9003). The card requires\n# >= bd95713857 (2026-12-06.2); tested upstream on 2026-12-07.2. Card\n# explicitly discourages the IQ4_NL n-gram table for these builds and\n# recommends BF16 (used here) or Q8_0. ngram-residency defaults to disk, so\n# the 38.15 GiB table is read from the file rather than pinned in RAM.\n#\n# Keys that are load-bearing and easy to lose:\n#   load-on-startup = true   \u2014 without it the router registers the model but\n#                              leaves it \"unloaded\"; models-autoload in\n#                              ninfer.ini does not cover a --models-preset catalog.\n#   expert-cache-mib         \u2014 when used (MoE), pin an explicit integer in\n#                              ninfer.ini, never `auto` (auto OOMs at weight load).\n#   ngram-table              \u2014 hard requirement when the artifact names the\n#                              table instead of embedding it.\n\n[*]\nmax-context = 262144\n\nkv-capacity = auto\nkv-headroom-mib = 4096\nkv-dtype = rk4v4\ngdn-state-fp16 = true\n\nmax-concurrency = 1\nhost-cache-mib = 16384\nprefill-chunk = 4096\ndevice-profile = auto\nrecover-invariant-failures = true\n\nspec = mtp\ndraft-tokens = 2\ndraft-min-p = 0\nngram-draft-tokens = 0\nngram-table = /models/qwen4-gsq-iq3xxs-uncensored/Qwen4-35B-A3B-ngram-table-BF16-ninfer-v3.ninfer\n\n[qwen4-35b-a3b-gsq-iq3xxs-uncensored]\nmodel = /models/qwen4-gsq-iq3xxs-uncensored/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Uncensored-ninfer-v3.ninfer\nload-on-startup = true\n"
