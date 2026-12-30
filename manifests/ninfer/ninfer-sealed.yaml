@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ninfer-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    ninfer-api-key: AgCI6SfuD41XTFc3M3osU5fkl+yWn3DKrQD8uVad8J2wZLwQ2jQfEZYdi+GsbNHEeuyNpE4fFML6iSPjVtU197JccTYUCzCGyfxj5tE306guhMNKmq6LdWx4Fo5j4sJ1YqaZ5VxjGUHCckKSfXYmTkhuWtLMnWUjd0qSWYaMKjYO3Xm/EKA6Q8m0iHewvcJhmnkXmC+gT0gfvqnAO4gRorA9d4oXFDyHEJIV5H2jgWMQbFD7L9fPJ0MegMoVyEeDXnKjaz0gb+A8IaiDJL3GvGPLs6pOgMiWugQXgW2GzabhFPQIAyqjCxJcubDcGKLOfIqcRQdeYLpqrrdJUjtRiNfCkJVDE6GpXWszzjUjG+ge0neoktxwiacOhPy2HnPo1mEg7VnHpwUCMKooCSFv2R7aktkiix60fKwObuPxKRTEutLPe363hjHGG1LOtxh3N/WFSJh9Vwq0QgXGm0N46tEf2dnNPomtWGssrBVL5RqOpH3ITj57F9KyZ1MEGDfIAZwL3ICwBLgbjk/ahFkG3xGEQLOrj6ZZ9M/4J/I3kNKumgD5GyWSSl5vkJ8eTnCRc8JqmEbsX/cRC1LksgAv32gRQPbSvgC7K2t7A7E9OU8/nTwXR8ZnCG+lZLZMDOZZjNnru0Vqhn0osjy3yK8n/fYxngf8GO0czD0QZqBCrS3kYsXsXiIZaanDgVsB1VIz5X21Uhj/JH10K9iHkLdeoR9vnMQ6MXIeoXwbfJWES8hJPHd9J8F3ivRX7zHH3EwU2OE=
+  template:
+    metadata:
+      name: ninfer-secrets
+      namespace: glasswing

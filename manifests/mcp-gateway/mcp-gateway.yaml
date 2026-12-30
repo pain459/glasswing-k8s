@@ -1,9 +1,16 @@
-# MCP Gateway — agentgateway (standalone mode), the single MCP endpoint.
+# MCP + LLM Gateway — agentgateway (standalone mode), the single endpoint.
 # Source: https://agentgateway.dev (v1.8.1, Linux Foundation, Apache-2.0)
 #
-# "Virtual MCP" multiplexing: MCP servers are federated behind ONE endpoint
-# (NodePort 30105). Tool names get prefixed with the target name when there
-# are multiple targets (agentgateway default).
+# MCP: "Virtual MCP" multiplexing federates MCP servers behind ONE endpoint
+# (NodePort 30105, /mcp). Tool names get prefixed with the target name when
+# there are multiple targets (agentgateway default).
+#
+# LLM: the top-level llm section exposes a unified OpenAI-compatible API
+# (:30105/v1) fronting the resident NInfer model on the single GPU. Only the
+# RESIDENT model name is served; model switches update this list together
+# with the ninfer ConfigMap (scripts/switch-model.sh).
+#
+# TARGETS: only WORKING stacks are registered (add more as they migrate).
 #
 # TARGETS: only WORKING stacks are registered (add more as they migrate).
 # Currently: open-notebook (via the open-notebook-mcp bridge, stateless HTTP,
@@ -46,6 +53,23 @@ data:
         - name: open-notebook
           mcp:
             host: http://open-notebook-mcp.glasswing.svc:8000/mcp
+    # TOP-LEVEL llm section: unified OpenAI-compatible API for the resident
+    # NInfer model (same UI gating rule — the UI shows "LLM > Models" only
+    # with this section). The gateway injects the real NINFER_API_KEY (env,
+    # from ninfer-secrets); clients may send any bearer. Switching the
+    # resident model = update `name` here + the ninfer ConfigMap together
+    # (scripts/switch-model.sh does both).
+    llm:
+      models:
+        - name: qwen4-35b-a3b-gsq-iq3xxs-uncensored
+          provider:
+            custom:
+              formats:
+                - type: completions
+            params:
+              baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+              model: qwen4-35b-a3b-gsq-iq3xxs-uncensored
+              apiKey: "$NINFER_API_KEY"
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
     ui: {}
@@ -79,6 +103,13 @@ spec:
                 secretKeyRef:
                   name: mcp-gateway-secrets
                   key: session-key
+            # Injected into the llm provider config ($NINFER_API_KEY) so the
+            # real NInfer key stays out of the ConfigMap/git.
+            - name: NINFER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ninfer-secrets
+                  key: ninfer-api-key
           ports:
             - containerPort: 3000
               name: mcp

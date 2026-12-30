@@ -1,0 +1,112 @@
+# NInfer — single-GPU local LLM inference (one resident model at a time).
+#
+# The model is selected by the "ninfer-config" ConfigMap (regenerated per
+# profile by scripts/switch-model.sh) and the per-profile cache hostPath.
+# Exclusivity is physical: the RTX 4090 grants exactly one GPU to this pod
+# (nvidia.com/gpu: 1) + strategy Recreate. The gateway fronts this service
+# (llm section) — clients reach it via mcp-gateway :30105/v1, no NodePort.
+#
+# MODEL SWITCH = edit ConfigMap data + cache path + (gateway model name),
+# commit, Flux reconciles. Or: scripts/switch-model.sh <model-id>.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ninfer
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: ninfer
+    app.kubernetes.io/component: llm-inference
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # GPU exclusivity: old pod must fully exit first
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ninfer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ninfer
+        app.kubernetes.io/component: llm-inference
+    spec:
+      containers:
+        - name: ninfer
+          # Pinned release 2026-12-24.2 (public ghcr — containerd pulls directly).
+          image: ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "$(NINFER_API_KEY)"]
+          env:
+            - name: NINFER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ninfer-secrets
+                  key: ninfer-api-key
+            - name: HF_HOME
+              value: /cache/huggingface
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: cache
+              mountPath: /cache
+          # Model load takes minutes (17 GB artifact + 41 GB n-gram table from
+          # disk). startupProbe gives 20 min before the pod is killed; while
+          # it hasn't passed, kube-proxy keeps the pod out of rotation.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 120
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: models
+          hostPath:
+            path: /mnt/storage/ninfer/models
+            type: Directory
+        - name: config
+          configMap:
+            name: ninfer-config
+        - name: cache
+          hostPath:
+            # Per-profile cache (reused from the host/docker era).
+            path: /srv/glasswing/ninfer/cache-qwen4gsq3xxsunc
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ninfer
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: ninfer
+spec:
+  type: ClusterIP          # the gateway is the access path (:30105/v1)
+  selector:
+    app.kubernetes.io/name: ninfer
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
