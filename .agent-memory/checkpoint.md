@@ -96,5 +96,12 @@
 ## Port registry (current)
 30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook web · 30104 open-notebook API · 30105 mcp-gateway · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30106+
 
+## Agent protocol + MCP client wiring (DONE 2026-12-30)
+- AGENTS.md (~/.config/opencode/AGENTS.md): RESTORED the backup (AGENTS.md.bak = codeintel-mcp + Open Notebook protocol, 40KB, richer than the native-tools version) + adapted header: Glasswing MCP Gateway single endpoint :30105/mcp (opencode server name `glasswing`), Open Notebook registered (33 tools), codeintel PENDING (:8081 dead; joins as gateway target when migrated). Safety copies: AGENTS.md.pre-mcp-restore.bak (native-tools version), AGENTS.md.bak (original backup).
+- opencode.json: mcp section = single remote server glasswing → http://192.168.68.62:30105/mcp (replaces the 5 dead compose endpoints: codeintel :8081, open-notebook :8001, rea :8003, seq-thinking :8004, searxng :8005). Backup: opencode.json.bak-pre-gateway-20261230.
+- Old per-server endpoints all dead (compose stacks down). New pattern: client → ONE gateway; servers join as gateway targets, never as client entries.
+- NOTE: opencode picks up the mcp config on RESTART/new session — current session has no glasswing tools yet.
+- codeintel-mcp source: /home/ravik/src_git/codeintel-mcp (Postgres tree-sitter index + Zoekt) — migrate + register as gateway target when wanted.
+
 ## Resume here
-MCP Gateway live with open-notebook target (33 tools). Client config: streamable HTTP http://192.168.68.62:30105/mcp. Next: migrate more MCP stacks (sequential-thinking-mcp:8004→k8s, rea-mcp:8003, steel-mcp:8002, searxng-mcp:8005 + serena) and add as gateway targets; or other compose stacks; or session closure.
+MCP Gateway live (open-notebook, 33 tools); AGENTS.md restored+adapted; opencode wired to gateway (restart needed). Next candidates: migrate codeintel-mcp (→ gateway target), sequential-thinking-mcp/rea-mcp/steel-mcp/searxng-mcp/serena stacks (→ gateway targets + NodePorts), or other compose stacks; or session closure.
