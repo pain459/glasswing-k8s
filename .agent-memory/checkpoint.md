@@ -148,3 +148,9 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 - Auth: SA headlamp-admin (cluster-admin binding); token: kubectl -n glasswing create token headlamp-admin --duration=24h. Chart SA unprivileged (clusterRoleBinding.create=false).
 - Homepage: Headlamp under Kubernetes Platform + kubernetes icon (18 icons).
 - Port registry: next app 30119.
+
+## mcp-gateway analytics fixed (cec75f7)
+- UI Analytics error "request log storage is not running" → agentgateway needs config.database. Added: config.database.url=sqlite:///data/agentgateway.db?mode=rwc + PVC mcp-gateway-data 1Gi mounted at /data (writable) + Recreate strategy. Applied at startup only.
+- GOTCHA: switching an EXISTING Deployment to Recreate requires `rollingUpdate: null` — live default (25%/25%) is Forbidden alongside Recreate; Flux dry-run stalled the whole apply until fixed. Direct kubectl apply unblocked; Flux then converged (drift detection saw live==desired → READY=True).
+- GOTCHA: Flux Ready-condition message can be STALE from a prior failed revision; check status.lastAppliedRevision + Progressing conditions instead.
+- Verified: schema migrated ("request log database schema is ready"), POST /api/logs/analytics/summary → 200 with real buckets (requests/tokens/TTFT/cache). Cost=0.0 (no modelCatalog for custom ninfer models — expected; add config.modelCatalog for $ display).
