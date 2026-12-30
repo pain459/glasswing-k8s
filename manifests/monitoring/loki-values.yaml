@@ -3,6 +3,8 @@
 deploymentMode: SingleBinary
 
 loki:
+  # Single-tenant cluster — disable multi-tenancy (no X-Scope-OrgId needed)
+  auth_enabled: false
   storage:
     type: filesystem
   schemaConfig:
