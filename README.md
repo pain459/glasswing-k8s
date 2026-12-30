@@ -6,7 +6,9 @@ Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder*
 
 - `scripts/` — Reproducible, idempotent install scripts for the cluster
 - `manifests/` — Kubernetes manifests for workloads (source of truth; **FluxCD syncs everything under here**)
-- `helm/` — Helm values files for bootstrap infra (NOT synced by Flux — keep out of `manifests/`)
+- `helm/` — Bootstrap infra: Helm values + non-manifest source files (NOT synced by Flux — keep out of `manifests/`)
+  - `helm/monitoring/loki-values.yaml` — Loki Helm values
+  - `helm/homepage/config/` — Homepage config source; `scripts/gen-homepage-configmap.sh` compiles these into `manifests/homepage/homepage-configmap.yaml` (which Flux syncs)
 - `basic_ninfer/` — Standalone NInfer model runner (Docker Compose, runs alongside k8s)
 
 ## Install

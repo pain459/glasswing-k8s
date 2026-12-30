@@ -4,7 +4,9 @@
 set -Eeuo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
-CONFIG_DIR="$MANIFEST_DIR/homepage/config"
+# Source config lives in helm/ (NOT under manifests/, which Flux applies as
+# k8s manifests). The generated ConfigMap goes into manifests/ for Flux to sync.
+CONFIG_DIR="$REPO_DIR/helm/homepage/config"
 OUT="$MANIFEST_DIR/homepage/homepage-configmap.yaml"
 
 info "Generating homepage ConfigMap from ${CONFIG_DIR}..."
