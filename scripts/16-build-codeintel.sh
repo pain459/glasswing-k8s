@@ -60,7 +60,10 @@ if ! $SUDO test -S "$BUILDKIT_SOCK" 2>/dev/null; then
 fi
 ok "buildkitd reachable at $BUILDKIT_SOCK"
 
-image_present() { $SUDO "$NERDCTL" --namespace k8s.io images ls -q 2>/dev/null | grep -Fxq "$1"; }
+# ctr (containerd's native CLI) lists k8s.io images reliably; nerdctl 2.x
+# `images ls` returns an empty list (listing bug). Match the tag as a suffix
+# (nerdctl prefixes refs: docker.io/ or docker.io/library/).
+image_present() { $SUDO ctr -n k8s.io images ls -q 2>/dev/null | grep -qE "(^|/)${1}$"; }
 
 # ── 2. Build + store app images (nerdctl -> containerd k8s.io namespace) ────
 SERVICES=(

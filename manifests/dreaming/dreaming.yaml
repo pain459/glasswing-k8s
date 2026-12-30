@@ -1,0 +1,90 @@
+# Dreaming — nightly offline memory consolidation (agent dreaming).
+# Migrated from the project_glasswing compose stack (stacks/dreaming + the Dagu
+# DAG stacks/dagu/dags/dreaming.yaml, schedule "30 3 * * *"). Dagu is replaced by
+# a native k8s CronJob; the worker image is built containerd-native by
+# scripts/17-build-dreaming.sh (source of truth: project_glasswing/stacks/dreaming).
+#
+# The dreamer (stacks/dreaming/dream.py) is a ONE-SHOT worker: it reads the Open
+# Notebook ledger, consolidates aged Session/Checkpoint notes into Digest notes
+# (every claim cites source note IDs), marks absorbed sources Status: superseded
+# (never deletes), refreshes Index notes, and records state in the dedicated
+# `dreaming` control notebook. It exits when the cycle completes.
+#
+# Inference (new infra — no LiteLLM stack): the agentgateway IS the OpenAI-
+# compatible entrypoint, so LITELLM_URL points at the gateway (http://mcp-gateway:30105,
+# /v1/chat/completions) with the resident model. NInfer direct (ninfer:8080) is the
+# fallback path + the residency probe (find_resident gates the cycle: if ninfer is
+# down the dream skips — it never starts containers).
+#
+# Schedule: nightly 03:30 — between postgres-backup (03:15) and minio-backup (04:00),
+# when the GPU is idle (ninfer max-concurrency=1; the dreamer gets the slot).
+# Manual run: kubectl create job dream-manual --from=cronjob/dreaming -n glasswing
+#   (add DREAM_MODE=dry-run or plan-only for a no-write test).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dreaming
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dreaming
+    app.kubernetes.io/part-of: dreaming
+spec:
+  schedule: "30 3 * * *"
+  # Forbid: one dream at a time (ninfer single-concurrency; no overlapping runs).
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # One-shot worker: backoffLimit 1 gives a single retry on transient failure.
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: dreaming
+            app.kubernetes.io/part-of: dreaming
+        spec:
+          restartPolicy: Never
+          securityContext:
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: dreamer
+              image: glasswing/dreaming:latest
+              imagePullPolicy: IfNotPresent
+              # dream.py reads DREAM_MODE (default "full"); override to dry-run /
+              # plan-only for a no-write test via a one-off Job.
+              env:
+                - name: DREAM_MODE
+                  value: "full"
+                # ── Open Notebook (the ledger) — required ──
+                - name: OPEN_NOTEBOOK_URL
+                  value: "http://open-notebook:5055"
+                - name: OPEN_NOTEBOOK_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: open-notebook-secrets
+                      key: open-notebook-password
+                # ── Inference: gateway (OpenAI-compatible, the LiteLLM replacement) ──
+                - name: LITELLM_URL
+                  value: "http://mcp-gateway:30105"
+                - name: LITELLM_MASTER_KEY
+                  value: ""
+                # ── NInfer: residency probe + direct-inference fallback ──
+                - name: NINFER_CANDIDATES
+                  value: "http://ninfer:8080"
+                - name: NINFER_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ninfer-secrets
+                      key: ninfer-api-key
+                # Model: DREAM_MODEL unset -> use the model actively loaded on the
+                # GPU (loaded_model). DREAM_LOAD_MODEL is the load-fallback if
+                # nothing is resident (the active ninfer preset model).
+                - name: DREAM_LOAD_MODEL
+                  value: "qwen4-35b-a3b-gsq-iq3xxs-uncensored"
+              resources:
+                requests: { memory: 256Mi, cpu: 100m }
+                limits: { memory: 512Mi, cpu: 500m }
+              securityContext:
+                allowPrivilegeEscalation: false
