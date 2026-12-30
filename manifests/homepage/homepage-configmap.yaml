@@ -228,6 +228,13 @@ data:
             href: http://192.168.68.62:30114
             description: Notes and Knowledge Base
             siteMonitor: http://192.168.68.62:30114/api/health
+
+    - Development:
+        - JupyterLab:
+            icon: /icons/notebook-outline.svg
+            href: http://192.168.68.62:30115
+            description: Interactive Python Notebooks (scipy stack)
+            siteMonitor: http://192.168.68.62:30115
   settings.yaml: |-
     ---
     # Homepage settings — Kubernetes edition.

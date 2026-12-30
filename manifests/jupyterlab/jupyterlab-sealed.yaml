@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: jupyterlab-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    jupyter-token: AgAWFlXZ2be3uJolhTI0V1U53koSQ8TN8o726F8pU/+IrOCC7U5Y+UI6Nf0qYwz9ir1y6VkKhN9kulAk/EOmnidBGfuLI9ePsdSrveue/PKHalMpxvllM9OElNUUP1l4mu967xgFNTCw5HrT30LciN/M2vFhst+uO6l2pSeHlXq65tq7yfhoTyeElCZiTCVrhR8gRnALwfxuGedVRpS2JfpGJQdLcGC9GWesc/mvChohhh0qqH0is/Yyfumt2cfu9o+bTp0JqEJr0/pf2jXdJQqVU3RKcG02i65iNeXdE8i1Jjj2CAsGiulvyZZG7VvHx/aiI4jxOtB1CrHWFHekPVxYxsP5z/apz7Q24ogURYs3An6ZPmQhReSejwSqUemXn8WEtXJP8c6iGDkF9rzqQ9V5Ntz6dSZhu9jIvVjovO6prRE4RIjQtUAHvHeMqXYiD/1xadRuzgMufhu9eeJ0rsPMTEAypyFNqKZwmtNYS3W1UWpXd4Q3+RCL9LV5NV09OIu6j66sJGtQbxxwzRbdCoCSkf+N72Ka5oC2V8wa4JnkkNwMdZ1UacJEGm/n0B8dXw7Z20tlWLes/7mN4g6+AiPKtxWxGafcdPljIfL2+V+i5cvR6Q19SZ0duHG28h/FbN29KbGBcEoUOW2zwQp/lQZH2VkbHYiKV4AfCHZC1ET4BqZYEi9FujYLfJz5crI2FCNNsNhJJRXZFCm5RGacEiro037KxTONJgskCLDPwGKDP14bKQ1z5R5YcsWsMsyauKs=
+  template:
+    metadata:
+      name: jupyterlab-secrets
+      namespace: glasswing
