@@ -1,0 +1,129 @@
+# Kubernetes MCP — cluster-management MCP server (Red Hat containers/
+# kubernetes-mcp-server, Apache-2.0). In-cluster streamable HTTP; the server
+# auto-detects the local cluster API via the pod ServiceAccount token (no
+# kubeconfig). READ-ONLY three ways: server `read_only = true` (only read-only
+# tools exposed) + ServiceAccount bound to the built-in `view` ClusterRole
+# (read across the cluster, no writes, no Secrets) + Secret kind denied. Agents
+# triage/inspect the cluster (pods, logs, events, resources, helm releases);
+# changes go through Flux/Git (GitOps). Consumed ONLY via the mcp gateway
+# (target `kubernetes` -> http://kubernetes-mcp.glasswing.svc:8080/mcp) —
+# ClusterIP, no UI, no NodePort.
+#
+# NOTE: runtime CLI flags were dropped upstream — ALL settings live in the TOML
+# config (port enables HTTP mode). The image sets MCP_CONFIG_PATH to
+# /etc/kubernetes-mcp-server/config.toml; the ConfigMap mount overrides it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubernetes-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: kubernetes-mcp
+---
+# Read-only cluster access: bind the SA to the built-in `view` ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubernetes-mcp-view
+  labels:
+    app.kubernetes.io/name: kubernetes-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-mcp
+    namespace: glasswing
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubernetes-mcp-config
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: kubernetes-mcp
+data:
+  config.toml: |
+    # HTTP mode (streamable HTTP at /mcp). Setting `port` enables HTTP mode.
+    port = "8080"
+    bind_address = "0.0.0.0"
+    read_only = true
+    toolsets = ["core"]
+    log_file = "stderr"
+    # Never expose Secrets, even though the `view` role already excludes them.
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubernetes-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: kubernetes-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kubernetes-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kubernetes-mcp
+    spec:
+      serviceAccountName: kubernetes-mcp
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: kubernetes-mcp
+          image: quay.io/containers/kubernetes_mcp_server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: mcp
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kubernetes-mcp-server
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi, cpu: 1 }
+          readinessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: kubernetes-mcp-config
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: kubernetes-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: kubernetes-mcp
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp

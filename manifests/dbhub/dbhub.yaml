@@ -1,0 +1,125 @@
+# DBHub — token-efficient SQL MCP server (Bytebase, MIT). Connects agents to
+# the shared CNPG Postgres (glasswing-postgres): read-only queries against the
+# codeintel symbol-index DB. Streamable HTTP transport, consumed ONLY via the
+# mcp gateway (target `dbhub` -> http://dbhub.glasswing.svc:8080/mcp) —
+# ClusterIP, no UI, no NodePort. ~300 tokens, 2 tools (execute_sql +
+# search_objects). READ-ONLY two ways: DBHub tool-level `readonly = true`
+# (blocks writes at the SQL layer, max 1000 rows) + the `codeintel` role is
+# scoped to its own DB (least privilege). Credentials reuse codeintel-secrets
+# (the same role/DSN the codeintel executor uses).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dbhub-config
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dbhub
+data:
+  dbhub.toml: |
+    [[sources]]
+    id = "codeintel"
+    description = "codeintel symbol index (shared CNPG Postgres)"
+    type = "postgres"
+    host = "glasswing-postgres-rw.glasswing.svc"
+    port = 5432
+    database = "codeintel"
+    user = "${DB_USER}"
+    password = "${DB_PASSWORD}"
+    sslmode = "disable"
+
+    # Tool-level read-only: execute_sql runs in a read-only transaction.
+    # search_objects (schema discovery) needs no restriction.
+    [[tools]]
+    name = "execute_sql"
+    source = "codeintel"
+    readonly = true
+    max_rows = 1000
+
+    [[tools]]
+    name = "search_objects"
+    source = "codeintel"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dbhub
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dbhub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dbhub
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dbhub
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: dbhub
+          image: bytebase/dbhub:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config
+            - /etc/dbhub/dbhub.toml
+            - --transport
+            - http
+            - --port
+            - "8080"
+          env:
+            # codeintel role credentials (same DSN the executor uses).
+            # DBHub interpolates ${DB_USER}/${DB_PASSWORD} into dbhub.toml.
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: password
+          ports:
+            - containerPort: 8080
+              name: mcp
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dbhub
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi, cpu: 1 }
+          readinessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: dbhub-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dbhub
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dbhub
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: dbhub
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp

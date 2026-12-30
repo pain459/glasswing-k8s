@@ -83,6 +83,18 @@ data:
         - name: browser
           mcp:
             host: http://browser-mcp.glasswing.svc:8931/mcp
+        # DBHub — SQL against the shared CNPG Postgres (codeintel symbol-index
+        # DB). Read-only (tool-level readonly + scoped role). Tools prefixed
+        # dbhub_* (execute_sql, search_objects).
+        - name: dbhub
+          mcp:
+            host: http://dbhub.glasswing.svc:8080/mcp
+        # Kubernetes MCP — cluster inspection (Red Hat containers/
+        # kubernetes-mcp-server). Read-only (view role + read_only + Secret
+        # denied). Tools prefixed kubernetes_*.
+        - name: kubernetes
+          mcp:
+            host: http://kubernetes-mcp.glasswing.svc:8080/mcp
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer
