@@ -5,6 +5,10 @@ deploymentMode: SingleBinary
 loki:
   # Single-tenant cluster — disable multi-tenancy (no X-Scope-OrgId needed)
   auth_enabled: false
+  # Single instance — ring health check requires >= replication_factor healthy
+  # instances; chart default of 3 breaks queries on a 1-replica deploy.
+  commonConfig:
+    replication_factor: 1
   storage:
     type: filesystem
   schemaConfig:
