@@ -1,0 +1,342 @@
+# Glance config (GENERATED from project_glasswing/stacks/news-centre/config/glance).
+# Page widget files flattened to page-*.yml (ConfigMap keys cannot contain "/");
+# glance.yml $include paths updated to match. Mounted read-only at /app/config.
+apiVersion: v1
+data:
+  glance.yml: |
+    # Glance v0.8.7 — Glasswing News Centre
+    # Main configuration with $include for per-page widget files.
+
+    theme:
+      # Dark theme by default
+      background-color: 240 8 9
+      primary-color: 220 100 70
+      disable-picker: true
+
+    branding:
+      app-name: "Glasswing News"
+      hide-footer: true
+
+    pages:
+      # ── Headlines (default landing page) ──────────────────────────────────
+      - name: Headlines
+        columns:
+          - size: full
+            widgets:
+              - $include: page-headlines.yml
+
+      # ── Technology & AI ───────────────────────────────────────────────────
+      - name: Technology
+        slug: technology
+        columns:
+          - size: full
+            widgets:
+              - $include: page-technology.yml
+
+      # ── Cybersecurity ─────────────────────────────────────────────────────
+      - name: Cybersecurity
+        slug: cybersecurity
+        columns:
+          - size: full
+            widgets:
+              - $include: page-cybersecurity.yml
+
+      # ── World & India ─────────────────────────────────────────────────────
+      - name: World
+        slug: world
+        columns:
+          - size: full
+            widgets:
+              - $include: page-world.yml
+
+      # ── Science & Research ────────────────────────────────────────────────
+      - name: Science
+        slug: science
+        columns:
+          - size: full
+            widgets:
+              - $include: page-science.yml
+
+      # ── Open Source Radar ─────────────────────────────────────────────────
+      - name: Open Source
+        slug: opensource
+        columns:
+          - size: full
+            widgets:
+              - $include: page-opensource.yml
+
+      # ── Business & Markets ────────────────────────────────────────────────
+      - name: Business
+        slug: business
+        columns:
+          - size: full
+            widgets:
+              - $include: page-business.yml
+  page-business.yml: |
+    # Business & Markets
+
+    - type: rss
+      title: Business News
+      limit: 15
+      collapse-after: 5
+      cache: 10m
+      feeds:
+        - url: https://feeds.a.dj.com/rss/RSSMarketsMain.xml
+          title: Wall Street Journal
+        - url: https://www.economist.com/latest/rss
+          title: The Economist
+        - url: https://www.bloomberg.com/news/rss
+          title: Bloomberg
+
+    - type: rss
+      title: Indian Business
+      limit: 10
+      collapse-after: 5
+      cache: 10m
+      feeds:
+        - url: https://economictimes.indiatimes.com/news/industry/rssfeedsmsid-2146.cms
+          title: Economic Times
+        - url: https://www.livemint.com/rss/business
+          title: Mint
+
+    - type: markets
+      title: Global Markets
+      cache: 10m
+      markets:
+        - symbol: ^GSPC
+          name: S&P 500
+        - symbol: ^NSEI
+          name: NIFTY 50
+        - symbol: BTC-USD
+          name: Bitcoin
+        - symbol: ETH-USD
+          name: Ethereum
+        - symbol: MSFT
+          name: Microsoft
+        - symbol: GOOGL
+          name: Alphabet
+  page-cybersecurity.yml: |
+    # Cybersecurity
+
+    - type: rss
+      title: Security Research & Advisories
+      limit: 15
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://www.krebs-on-security.com/feed/
+          title: Krebs on Security
+        - url: https://thehackernews.com/rss.xml
+          title: The Hacker News
+        - url: https://www.schneier.com/feed/
+          title: Schneier on Security
+        - url: https://www.darkreading.com/rss.xml
+          title: Dark Reading
+
+    - type: rss
+      title: Vulnerability Tracking
+      limit: 10
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://www.cvedetails.com/rss.php?type=top-10
+          title: CVE Details Top 10
+        - url: https://nvd.nist.gov/vuln/search/rss
+          title: NVD
+        - url: https://www.bleepingcomputer.com/feed/
+          title: BleepingComputer
+
+    - type: rss
+      title: Threat Intelligence
+      limit: 10
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://www.record31.com/feed/
+          title: Record31
+        - url: https://www.csoonline.com/index.xml
+          title: CSO Online
+  page-headlines.yml: |
+    # Headlines — Global news from major outlets
+
+    - type: rss
+      title: Global Headlines
+      limit: 20
+      collapse-after: 8
+      cache: 10m
+      feeds:
+        - url: https://feeds.bbci.co.uk/news/rss.xml
+          title: BBC News
+        - url: https://www.reutersagency.com/feed/
+          title: Reuters
+        - url: https://feeds.npr.org/1001/rss.xml
+          title: NPR
+        - url: https://www.aljazeera.com/xml/rss/all.xml
+          title: Al Jazeera
+
+    - type: rss
+      title: Indian Headlines
+      limit: 15
+      collapse-after: 5
+      cache: 10m
+      feeds:
+        - url: https://timesofindia.indiatimes.com/rssfeedstopstories.cms
+          title: Times of India
+        - url: https://www.thehindu.com/feed/syndication
+          title: The Hindu
+        - url: https://indianexpress.com/article-printfeed/
+          title: Indian Express
+  page-opensource.yml: |
+    # Open Source Radar
+
+    - type: rss
+      title: Open Source News
+      limit: 15
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://opensource.com/feed
+          title: Opensource.com
+        - url: https://fossbytes.com/feed/
+          title: FOSS Bytes
+        - url: https://www.phoronix.com/feed/
+          title: Phoronix
+        - url: https://lwn.net/headlines/newrss
+          title: LWN
+
+    - type: rss
+      title: Linux & Kernel
+      limit: 10
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://www.kernel.org/category/news/feed/
+          title: Kernel.org
+        - url: https://www.linuxfoundation.org/blog/rss/
+          title: Linux Foundation
+
+    - type: releases
+      title: Notable Releases
+      cache: 1d
+      limit: 15
+      repositories:
+        - kubernetes/kubernetes
+        - docker/docker
+        - golang/go
+        - rust-lang/rust
+        - python/cpython
+        - nodejs/node
+
+    - type: hacker-news
+      title: Hacker News
+      limit: 10
+      collapse-after: 5
+  page-science.yml: |
+    # Science & Research
+
+    - type: rss
+      title: Science News
+      limit: 15
+      collapse-after: 5
+      cache: 20m
+      feeds:
+        - url: https://www.science.org/rss/news_current.xml
+          title: Science.org
+        - url: https://www.nature.com/nature.rss
+          title: Nature
+        - url: https://www.newscientist.com/feed/science/
+          title: New Scientist
+
+    - type: rss
+      title: Space & Astronomy
+      limit: 10
+      collapse-after: 5
+      cache: 20m
+      feeds:
+        - url: https://www.nasa.gov/rss/dyn/breaking_news.rss
+          title: NASA
+        - url: https://www.space.com/feed
+          title: Space.com
+        - url: https://www.esa.int/About_Us/Newsroom/RSS_Feeds/ESA_in_brief
+          title: ESA
+
+    - type: rss
+      title: Research Preprints
+      limit: 10
+      collapse-after: 5
+      cache: 30m
+      feeds:
+        - url: https://arxiv.org/rss/cs.AI
+          title: arXiv AI
+        - url: https://arxiv.org/rss/physics
+          title: arXiv Physics
+  page-technology.yml: |
+    # Technology & AI
+
+    - type: rss
+      title: AI & Machine Learning
+      limit: 15
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://blog.google/technology/ai/rss/
+          title: Google AI
+        - url: https://openai.com/blog/rss.xml
+          title: OpenAI
+        - url: https://www.anthropic.com/news.xml
+          title: Anthropic
+        - url: https://huggingface.co/blog/feed.xml
+          title: Hugging Face
+
+    - type: rss
+      title: Technology News
+      limit: 15
+      collapse-after: 5
+      cache: 15m
+      feeds:
+        - url: https://feeds.arstechnica.com/arstechnica/index
+          title: Ars Technica
+        - url: https://www.wired.com/feed/rss
+          title: Wired
+        - url: https://techcrunch.com/feed/
+          title: TechCrunch
+        - url: https://www.theverge.com/rss/index.xml
+          title: The Verge
+
+    - type: hacker-news
+      limit: 15
+      collapse-after: 7
+  page-world.yml: |
+    # World & India
+
+    - type: rss
+      title: World News
+      limit: 15
+      collapse-after: 5
+      cache: 10m
+      feeds:
+        - url: https://feeds.bbci.co.uk/news/world/rss.xml
+          title: BBC World
+        - url: https://www.aljazeera.com/xml/rss/latest.xml
+          title: Al Jazeera
+        - url: https://apnews.com/rss/world
+          title: AP World
+
+    - type: rss
+      title: India News
+      limit: 15
+      collapse-after: 5
+      cache: 10m
+      feeds:
+        - url: https://timesofindia.indiatimes.com/india/rssfeedsmsid-1558.cms
+          title: Times of India
+        - url: https://www.thehindu.com/news/national/feeder/default.rss
+          title: The Hindu
+        - url: https://indianexpress.com/section/india/feed/
+          title: Indian Express
+kind: ConfigMap
+metadata:
+  name: glance-config
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: glance

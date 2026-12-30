@@ -19,6 +19,13 @@
         description: Availability Monitoring
         siteMonitor: http://192.168.68.62:30100
 
+- Network:
+    - AdGuard Home:
+        icon: /icons/shield-home.svg
+        href: http://192.168.68.62:3000
+        description: DNS + Ad/Tracker Blocking (DNS on :53)
+        siteMonitor: http://192.168.68.62:3000
+
 - Observability:
     - Grafana:
         icon: /icons/chart-line.svg
@@ -42,6 +49,18 @@
         href: http://192.168.68.62:30102
         description: Movies, TV, Documentaries and Home Videos
         siteMonitor: http://192.168.68.62:30102/identity
+
+- Reading:
+    - FreshRSS:
+        icon: /icons/rss.svg
+        href: http://192.168.68.62:30121
+        description: RSS Feed Aggregator
+        siteMonitor: http://192.168.68.62:30121
+    - Glance:
+        icon: /icons/newspaper.svg
+        href: http://192.168.68.62:30122
+        description: News Dashboard — Headlines, Tech, Cybersecurity
+        siteMonitor: http://192.168.68.62:30122
 
 - Research:
     - Open Notebook:
@@ -92,6 +111,16 @@
         href: http://192.168.68.62:30114
         description: Notes and Knowledge Base
         siteMonitor: http://192.168.68.62:30114/api/health
+    - Patzer:
+        icon: /icons/chess-knight.svg
+        href: http://192.168.68.62:30123
+        description: Chess Server
+        siteMonitor: http://192.168.68.62:30123
+    - SudokUI:
+        icon: /icons/calculator.svg
+        href: http://192.168.68.62:30124
+        description: Sudoku PWA
+        siteMonitor: http://192.168.68.62:30124
 
 - AI:
     - Open WebUI:
@@ -111,3 +140,8 @@
         href: http://192.168.68.62:30119
         description: Code Intelligence — symbol index + MCP control plane
         siteMonitor: http://192.168.68.62:30119/healthz
+    - CloudBeaver:
+        icon: /icons/database.svg
+        href: http://192.168.68.62:30120
+        description: Web SQL Client — shared Postgres and other databases
+        siteMonitor: http://192.168.68.62:30120

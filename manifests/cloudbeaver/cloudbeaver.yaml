@@ -1,0 +1,89 @@
+# CloudBeaver — web SQL client (DBeaver community edition).
+# Port registry: 30120 -> 8978. PVC for /CloudBeaver/workspace (server config,
+# downloaded drivers, saved connections). Default admin: admin/cloudbeaver —
+# change the password on first login. Connect to glasswing-postgres-rw.glasswing.svc:5432.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudbeaver
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cloudbeaver
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudbeaver
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloudbeaver
+    spec:
+      securityContext:
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: cloudbeaver
+          image: dbeaver/cloudbeaver:26.3.1
+          ports:
+            - containerPort: 8978
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+          volumeMounts:
+            - { name: workspace, mountPath: /CloudBeaver/workspace }
+          resources:
+            requests: { memory: 1Gi, cpu: 250m }
+            limits: { memory: 2Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 60        # JVM boot can take a while
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: cloudbeaver-workspace
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cloudbeaver-workspace
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cloudbeaver
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudbeaver
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cloudbeaver
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: cloudbeaver
+  ports:
+    - name: http
+      port: 8978
+      targetPort: http
+      nodePort: 30120

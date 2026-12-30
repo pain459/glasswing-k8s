@@ -55,9 +55,17 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30117 | memos | http://192.168.68.62:30117 |
 | 30118 | headlamp (HELM-managed, not Flux) | http://192.168.68.62:30118 |
 | 30119 | codeintel controlplane | http://192.168.68.62:30119 |
+| 30120 | cloudbeaver | http://192.168.68.62:30120 |
+| 30121 | freshrss | http://192.168.68.62:30121 |
+| 30122 | glance | http://192.168.68.62:30122 |
+| 30123 | patzer | http://192.168.68.62:30123 |
+| 30124 | sudokui | http://192.168.68.62:30124 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
-**Next app port: 30120.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
+**hostNetwork (no NodePort):** adguard — DNS on `192.168.68.62:53` (tcp+udp),
+web UI on `http://192.168.68.62:3000`.
+
+**Next app port: 30125.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, open-notebook-mcp
 `:8000`, ninfer `:8080` (accessed via the gateway), dreaming (CronJob, no service).
 

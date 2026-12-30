@@ -1,0 +1,101 @@
+# FreshRSS — RSS feed aggregator (SQLite backend).
+# Port registry: 30121 -> 80. PVC for /config (SQLite DB + assets).
+# First run: open the UI -> installation wizard creates the admin account.
+# Feed catalogue: ConfigMap freshrss-feedlist mounts feedlist.opml at
+# /etc/config/feedlist.opml (same path the compose stack used).
+# CRON_MIN refreshes feeds every 15 minutes. Image tag pinned (matches compose).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freshrss
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: freshrss
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: freshrss
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: freshrss
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: freshrss
+          image: linuxserver/freshrss:1.30.4-ls329
+          ports:
+            - containerPort: 80
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: CRON_MIN
+              value: "0,15,30,45"
+            - name: DB_TYPE
+              value: "sqlite"
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - name: feedlist
+              mountPath: /etc/config/feedlist.opml
+              subPath: feedlist.opml
+              readOnly: true
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: freshrss-data
+        - name: feedlist
+          configMap:
+            name: freshrss-feedlist
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: freshrss-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: freshrss
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: freshrss
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: freshrss
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: freshrss
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30121

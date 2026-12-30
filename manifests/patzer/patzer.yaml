@@ -1,0 +1,95 @@
+# Patzer — chess server (self-hosted).
+# Port registry: 30123 -> 8800. PVC /app/data. SESSION_SECRET from
+# SealedSecret patzer-secrets (rotate: re-seal the full key set, then
+# rollout restart). PUBLIC_BASE_URL must match the NodePort for share links.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patzer
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: patzer
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: patzer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: patzer
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: patzer
+          image: ghcr.io/sikamikanikobg/patzer:7.27.0
+          ports:
+            - containerPort: 8800
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: PUBLIC_BASE_URL
+              value: "http://192.168.68.62:30123"
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: patzer-secrets
+                  key: session-secret
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: patzer-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: patzer-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: patzer
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: patzer
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: patzer
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: patzer
+  ports:
+    - name: http
+      port: 8800
+      targetPort: http
+      nodePort: 30123
