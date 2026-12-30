@@ -1,3 +1,6 @@
+# GENERATED FILE — DO NOT EDIT BY HAND
+# Source of truth: codeintel-mcp repo :: charts/codeintel/ (Helm chart)
+# Regenerate: scripts/render-codeintel.sh    Drift check: scripts/render-codeintel.sh --check
 ---
 # Source: codeintel/templates/executor-rbac.yaml
 apiVersion: v1
