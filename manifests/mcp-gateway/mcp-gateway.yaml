@@ -46,8 +46,12 @@ data:
       # at ₹94.91/USD → USD/MTok below. Overlay catalog (no metadata field),
       # keyed provider=custom (matches gen_ai.provider.name in the llm section).
       # File served at /config/costs/catalog.json via the ConfigMap items mount.
+      # NOTE: path is ABSOLUTE — a relative path resolved to the process CWD
+      # (/costs/catalog.json) which didn't exist and crashed agentgateway
+      # ("failed to watch configured file paths"). The watcher must be able to
+      # stat the directory (path.parent()), so mount the items subdir.
       modelCatalog:
-        - file: ./costs/catalog.json
+        - file: /config/costs/catalog.json
     gateways:
       default:
         port: 3000
