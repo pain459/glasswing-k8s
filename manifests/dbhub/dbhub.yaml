@@ -70,6 +70,11 @@ spec:
             - --port
             - "8080"
           env:
+            # DNS-rebinding host check: the gateway connects with the Service
+            # Host header (dbhub.glasswing.svc); LAN-only + no auth (consistent
+            # with other stacks) -> allow all hosts (mirrors Playwright's fix).
+            - name: DBHUB_ALLOWED_HOSTS
+              value: "*"
             # codeintel role credentials (same DSN the executor uses).
             # DBHub interpolates ${DB_USER}/${DB_PASSWORD} into dbhub.toml.
             - name: DB_USER
