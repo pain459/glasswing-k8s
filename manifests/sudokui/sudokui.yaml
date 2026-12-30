@@ -1,0 +1,78 @@
+# sudokUI — self-hosted sudoku PWA (built from AImenes/sudokUI upstream +
+# the glasswing Node server in project_glasswing/stacks/sudokui/build).
+# Port registry: 30124 -> 3000. CUSTOM local image (docker store -> imported
+# into containerd k8s.io via build.sh + ctr import); imagePullPolicy
+# IfNotPresent so kubelet uses the local copy. Stateless (no PVC).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sudokui
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: sudokui
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sudokui
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sudokui
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: sudokui
+          image: glasswing/sudokui:2.2.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: PORT
+              value: "3000"
+            - name: HOST
+              value: "0.0.0.0"
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sudokui
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: sudokui
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: sudokui
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30124
