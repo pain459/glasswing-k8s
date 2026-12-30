@@ -83,7 +83,45 @@ wait_for "Kustomization ready" 180 \
   bash -c "kubectl get kustomization glasswing -n flux-system -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' | grep -q True"
 ok "Flux is reconciling ${MANIFESTS_PATH}/ from ${GIT_REPO_URL}@${GIT_BRANCH}"
 
-# ── 5. Verify ───────────────────────────────────────────────────────────────
+# ── 5. Expose controller metrics to Prometheus ──────────────────────────────
+# kps Prometheus only scrapes monitors labeled release=kps, and Flux ships
+# none. A PodMonitor (not ServiceMonitor — most controllers have no Service)
+# selects all six controller pods by app label; each serves metrics on the
+# named port http-prom (8080).
+# NOTE: lives in the monitoring namespace — kps's podMonitorNamespaceSelector
+# ({}) does not span namespaces, so monitors must colocate with Prometheus;
+# the PodMonitor's own namespaceSelector points at flux-system pods.
+info "Creating PodMonitor for Flux controller metrics..."
+kubectl apply -f - <<'EOF'
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: flux-system
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  namespaceSelector:
+    matchNames:
+      - flux-system
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - helm-controller
+          - image-automation-controller
+          - image-reflector-controller
+          - kustomize-controller
+          - notification-controller
+          - source-controller
+  podMetricsEndpoints:
+    - port: http-prom
+      path: /metrics
+EOF
+ok "PodMonitor created (Flux metrics → kps Prometheus)"
+
+# ── 6. Verify ───────────────────────────────────────────────────────────────
 kubectl get kustomization -n flux-system
 kubectl get gitrepository -n flux-system
 kubectl get pods -n flux-system
