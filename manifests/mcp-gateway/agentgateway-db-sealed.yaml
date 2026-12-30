@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: agentgateway-db-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    db-password: AgB1bonVFBTcRhKwqXwvy71Jw/VqrFVeBcwNeHR/Q9GdGOYmlJ7d+Ju+pEzJPQG5iQoIZixV1RqSGjiMDLXqZjMzLIou2Zs3CmbvVOFLaTX9ix4spubYAKZw29c7VdRtShK3k75jwJsY1U8kqu+3SkR7/hDtL8CcqRF9TMbyinLJ1wt0WQhaftMMwjApBxfoT7JuQnwYhxfOhiyWJqPCoOM3KhYxpUK3op+B0CLRrEIcu5wafz6MqDL/5zVl4yLw/PujKf2Q4UDrLnoMbq+kDOw4ANy2TcF55q+YlBiL0EWOYH4Opbo5o5v1XCTeBCM7pNfEZ6uPqYl+vIMY04NOdgxQnVykBL1+sF4rEwDqNizZEt3FpjrUr/HxyKyeSHve4pFEAPtl1dY2507RZZJPaaiSo2mOc8xbjTbvJH3xpyftkz3NBxTsldTwgj+MD638FnZlY7bPLCT28OsoJSdapOlyRXbuJAag3fGai0ArNJ3AXBxIbeCQjzVatKF9SHPHZRy65NuKrVvIx+/8boMfUrjvuBkhI/0+W2YxOqJQDT5cIg/UHvergxLwMBB2DkW09SwDOWiDxP3dXz7xOTAfG2jjpDkKAHVQPF1OYsY5YiZdi7Gp7mNgVJiostFfqQEuyyP+5zd9fFpSFM4RxcEzpNv35abSRKgY8zDt8LNfl0OdPcBqjV5DFQxVeXnlSs4+ellJuE6zme1qvoXgSYrFWSXTBehjiirEROOebL6Xt4GCMmrERxEk/8mZBBjHJObloio=
+  template:
+    metadata:
+      name: agentgateway-db-secrets
+      namespace: glasswing

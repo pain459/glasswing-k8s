@@ -32,14 +32,15 @@ metadata:
 data:
   config.yaml: |
     # yaml-language-server: $schema=https://agentgateway.dev/schema/config
-    # Request-log storage powering the UI Analytics/Logs pages + cost dashboard.
-    # SQLite (single instance) on a writable PVC at /data; ?mode=rwc creates the
-    # file on first run. APPLIED AT STARTUP ONLY — changing this needs a pod
-    # restart. Without it the Analytics page shows: "request log storage is not
-    # running (disabled, or no database configured)".
+    # Request-log storage powering UI Analytics/Logs + cost dashboard.
+    # PostgreSQL (shared) — supports 2 gateway replicas with a single unified
+    # analytics view (SQLite cannot be shared across replicas; RWO). URL uses
+    # $AGENTGATEWAY_DB_PASSWORD (env from Secret agentgateway-db-secrets).
+    # sslmode=disable: in-cluster, no TLS configured on the small postgres.
+    # APPLIED AT STARTUP ONLY — changing this needs a pod restart.
     config:
       database:
-        url: "sqlite:///data/agentgateway.db?mode=rwc"
+        url: "postgres://agentgateway:$AGENTGATEWAY_DB_PASSWORD@agentgateway-db.glasswing.svc:5432/agentgateway?sslmode=disable"
       # Electricity-based model pricing (carried over from the retired litellm
       # stack). Wall-meter calibrated 2026-11-15 on Pathfinder (RTX 4090,
       # ₹9/kWh): rates ₹0.59 cached / ₹4.36 input / ₹132.16 output per MTok,
@@ -164,10 +165,12 @@ metadata:
   labels:
     app.kubernetes.io/name: mcp-gateway
 spec:
-  replicas: 1
+  replicas: 2               # HA: either pod serves :30105; shared Postgres DB
   strategy:
-    type: Recreate          # RWO PVC — old pod must fully exit before new one
-    rollingUpdate: null     # clear the live default (forbidden with Recreate)
+    type: RollingUpdate     # stateless pod (no RWO PVC) → zero-downtime rollouts
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: mcp-gateway
@@ -195,6 +198,12 @@ spec:
                 secretKeyRef:
                   name: ninfer-secrets
                   key: ninfer-api-key
+            # Injected into config.database.url (shared Postgres request-log DB).
+            - name: AGENTGATEWAY_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-db-secrets
+                  key: db-password
           ports:
             - containerPort: 3000
               name: mcp
@@ -219,8 +228,6 @@ spec:
             - name: config
               mountPath: /config
               readOnly: true
-            - name: data
-              mountPath: /data
       volumes:
         - name: config
           configMap:
@@ -230,21 +237,6 @@ spec:
                 path: config.yaml
               - key: catalog.json
                 path: costs/catalog.json
-        - name: data
-          persistentVolumeClaim:
-            claimName: mcp-gateway-data
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: mcp-gateway-data
-  namespace: glasswing
-  labels:
-    app.kubernetes.io/name: mcp-gateway
-spec:
-  accessModes: ["ReadWriteOnce"]
-  storageClassName: local-path
-  resources: { requests: { storage: 1Gi } }
 ---
 apiVersion: v1
 kind: Service

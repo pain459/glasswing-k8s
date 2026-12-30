@@ -1,0 +1,92 @@
+# PostgreSQL for agentgateway request-log / analytics storage.
+# Option A (HA-lite, single node): 1 Postgres pod + 2 gateway replicas sharing it.
+# Gives pod-crash/rollout HA for the gateway and unified Analytics (SQLite can't
+# be shared across replicas). Postgres itself is a single pod (DB SPOF) — real
+# node HA would need a 2nd node or CNPG replication later.
+#
+# Password: SealedSecret agentgateway-db-secrets (key db-password).
+# Data: PVC agentgateway-db-data 2Gi (local-path). DB name/user = agentgateway.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agentgateway-db
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: agentgateway-db
+    app.kubernetes.io/part-of: mcp-gateway
+spec:
+  serviceName: agentgateway-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agentgateway-db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agentgateway-db
+        app.kubernetes.io/part-of: mcp-gateway
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              value: agentgateway
+            - name: POSTGRES_USER
+              value: agentgateway
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-db-secrets
+                  key: db-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U agentgateway -d agentgateway"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U agentgateway -d agentgateway"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentgateway-db
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: agentgateway-db
+    app.kubernetes.io/part-of: mcp-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: agentgateway-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
