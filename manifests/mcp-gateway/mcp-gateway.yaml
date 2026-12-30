@@ -102,6 +102,7 @@ spec:
   replicas: 1
   strategy:
     type: Recreate          # RWO PVC — old pod must fully exit before new one
+    rollingUpdate: null     # clear the live default (forbidden with Recreate)
   selector:
     matchLabels:
       app.kubernetes.io/name: mcp-gateway
