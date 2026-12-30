@@ -118,3 +118,11 @@
 
 ## Resume here
 LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertises uncensored+muse-glimmer; completion verified). MCP 33 tools unaffected. Switch = make ninfer-switch MODEL=<id> (waits+confirms). opencode → :30105/v1 (restart for picker). plex CPU-only. Next: remaining compose stacks, registry stack, or session closure.
+## 6 utility stacks onboarded (00eeb4f + 6619c87, Flux-applied, READY=True)
+- cyberchef :30106 · it-tools :30107 · datetime :30108 · stirling-pdf :30109 (StatefulSet, PVC configs+storage, login SealedSecret stirling-pdf-secrets) · excalidraw :30113 · enigma :30114 (StatefulSet, PVC data, SealedSecret enigma-secrets session-secret). All HTTP 200 verified.
+- Homepage Utilities group + 6 local icons (gen-homepage-icons.sh).
+- Gotchas hit+fixed: runAsNonRoot breaks on named/root images (datetime/excalidraw/it-tools CreateContainerConfigError) → drop it; cyberchef readOnlyRootFilesystem breaks nginx (/tmp/proxy_temp) → drop; stirling-pdf entrypoint symlinks /usr/local/bin/diagnostics needs write → run as root (image default user is empty=root); STS pod stale on spec change → delete pod to force recreation.
+- `flux reconcile --with-source` "context deadline exceeded" is BENIGN: apply succeeds, only the wait-for-Ready times out (stirling-pdf CrashLoop blocked Ready). Re-reconcile after the resource is healthy → READY=True.
+
+## Resume here
+6 utilities live (cyberchef/it-tools/datetime/stirling-pdf/excalidraw/enigma). Port registry: next app 30115. Next candidates: more utilities, productivity (stateful), MCP servers (→gateway targets), or dev/infra.
