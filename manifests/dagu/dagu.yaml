@@ -42,6 +42,10 @@ spec:
               value: "30125"
             - name: DAGU_DAGS_DIR
               value: "/dags"
+            # Wiki store defaults to <dags_dir>/wiki — the ConfigMap mount is
+            # read-only, so point it at the writable data dir (same as compose).
+            - name: DAGU_WIKI_DIR
+              value: "/var/lib/dagu/data/wiki"
             - name: DAGU_UI_NAVBAR_TITLE
               value: "glasswing"
             - name: DAGU_AUTH_MODE
