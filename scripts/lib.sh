@@ -39,8 +39,7 @@ CALICO_MANIFEST="https://raw.githubusercontent.com/projectcalico/calico/${CALICO
 TRAEFIK_VERSION="27.0.0"
 
 # NVIDIA device plugin
-NVIDIA_PLUGIN_VERSION="v0.14.5"
-NVIDIA_PLUGIN_MANIFEST="https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/${NVIDIA_PLUGIN_VERSION}/deployments/static/nvidia-device-plugin.yml"
+NVIDIA_PLUGIN_VERSION="0.20.2"
 
 # Metrics server
 METRICS_SERVER_VERSION="0.7.2"

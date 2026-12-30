@@ -44,16 +44,16 @@ systemctl enable kubelet >/dev/null 2>&1
 ok "kubelet service enabled"
 
 # ── 6. Verify ───────────────────────────────────────────────────────────────
-KUBEADM_VER="$(kubeadm version -o short 2>/dev/null)"
-KUBELET_VER="$(kubelet --version 2>/dev/null | awk '{print $2}')"
-KUBECTL_VER="$(kubectl version --client -o json 2>/dev/null | grep -o '"gitVersion":"[^"]*"' | head -1 | cut -d'"' -f4)"
+KUBEADM_VER="$(kubeadm version -o short 2>/dev/null | tr -d 'v' || true)"
+KUBELET_VER="$(kubelet --version 2>/dev/null | awk '{print $2}' | tr -d 'v' || true)"
+KUBECTL_VER="$(kubectl version --client -o json 2>/dev/null | grep -o '"gitVersion":"[^"]*"' | head -1 | cut -d'"' -f4 | tr -d 'v' || true)"
 
-info "kubeadm:  $KUBEADM_VER"
-info "kubelet:  $KUBELET_VER"
-info "kubectl:  $KUBECTL_VER"
+info "kubeadm:  v$KUBEADM_VER"
+info "kubelet:  v$KUBELET_VER"
+info "kubectl:  v$KUBECTL_VER"
 
-[[ "$KUBEADM_VER" == "$K8S_PATCH" ]] || fail "kubeadm version mismatch: expected $K8S_PATCH, got $KUBEADM_VER"
-[[ "$KUBELET_VER" == "$K8S_PATCH" ]] || fail "kubelet version mismatch: expected $K8S_PATCH, got $KUBELET_VER"
+[[ "$KUBEADM_VER" == "$K8S_PATCH" ]] || fail "kubeadm version mismatch: expected $K8S_PATCH, got v$KUBEADM_VER"
+[[ "$KUBELET_VER" == "$K8S_PATCH" ]] || fail "kubelet version mismatch: expected $K8S_PATCH, got v$KUBELET_VER"
 
 ok "Kubernetes tools installed at ${K8S_PATCH}"
 echo

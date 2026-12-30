@@ -39,7 +39,7 @@ helm install traefik traefik/traefik \
   --set ingressClass.enabled=true \
   --set ingressClass.name=traefik \
   --set ports.web.port=80 \
-  --set service.type=LoadBalancer \
+  --set service.type=NodePort \
   --wait --timeout 5m
 
 ok "Traefik installed"

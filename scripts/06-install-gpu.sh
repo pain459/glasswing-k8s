@@ -13,18 +13,28 @@ if kubectl get daemonset -n kube-system nvidia-device-plugin-daemonset >/dev/nul
   exit 0
 fi
 
-# ── 2. Apply manifest ───────────────────────────────────────────────────────
-info "Applying NVIDIA device plugin manifest..."
-kubectl apply -f "$NVIDIA_PLUGIN_MANIFEST"
-ok "Manifest applied"
+# ── 2. Add Helm repo ────────────────────────────────────────────────────────
+if ! helm repo list 2>/dev/null | grep -q nvidia; then
+  info "Adding NVIDIA Helm repo..."
+  helm repo add nvidia https://nvidia.github.io/k8s-device-plugin
+  helm repo update
+  ok "NVIDIA repo added"
+else
+  ok "NVIDIA repo already configured"
+fi
 
-# ── 3. Wait for DaemonSet ───────────────────────────────────────────────────
-info "Waiting for NVIDIA device plugin..."
-wait_for "NVIDIA device plugin ready" 120 \
-  kubectl get daemonset -n kube-system nvidia-device-plugin-daemonset \
-    -o jsonpath='{.status.numberReady}' --field-manager=kubectl 2>/dev/null
+# ── 3. Install via Helm ─────────────────────────────────────────────────────
+info "Installing NVIDIA device plugin..."
+helm install nvidia-device-plugin nvidia/nvidia-device-plugin \
+  --namespace kube-system \
+  --version "$NVIDIA_PLUGIN_VERSION" \
+  --set gfd.enabled=false \
+  --wait --timeout 3m
+
+ok "NVIDIA device plugin installed"
 
 # ── 4. Verify GPU capacity ──────────────────────────────────────────────────
+sleep 5
 verify_gpu
 
 echo

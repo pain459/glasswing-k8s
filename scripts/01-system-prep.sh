@@ -34,7 +34,7 @@ EOF
 fi
 
 for mod in overlay br_netfilter; do
-  if lsmod | grep -q "^${mod}"; then
+  if lsmod | grep "^${mod}" >/dev/null 2>&1; then
     ok "Module $mod already loaded"
   else
     info "Loading module $mod..."
@@ -55,12 +55,45 @@ ok "Sysctl config written to $SYSCTL_FILE"
 sysctl --system >/dev/null 2>&1
 ok "Sysctl parameters applied"
 
-# ── 4. Verify ───────────────────────────────────────────────────────────────
+# ── 4. Enable containerd CRI plugin ─────────────────────────────────────────
+# Docker's containerd ships with disabled_plugins = ["cri"].
+# kubelet needs the CRI plugin enabled.
+CONTAINERD_CONFIG="/etc/containerd/config.toml"
+if [[ -f "$CONTAINERD_CONFIG" ]]; then
+  if grep -q 'disabled_plugins.*=.*\["cri"\]' "$CONTAINERD_CONFIG"; then
+    info "Enabling containerd CRI plugin..."
+    # Remove the cri entry from disabled_plugins
+    sed -i 's/disabled_plugins = \["cri"\]/disabled_plugins = []/' "$CONTAINERD_CONFIG"
+    # If the line was already empty, just ensure it's set
+    if ! grep -q 'disabled_plugins' "$CONTAINERD_CONFIG"; then
+      sed -i '/^#root/i disabled_plugins = []' "$CONTAINERD_CONFIG"
+    fi
+    ok "CRI plugin enabled in containerd config"
+  elif grep -q 'disabled_plugins.*=.*\[\]' "$CONTAINERD_CONFIG"; then
+    ok "CRI plugin already enabled"
+  else
+    info "Adding disabled_plugins = [] to containerd config..."
+    sed -i '/^#root/i disabled_plugins = []' "$CONTAINERD_CONFIG"
+    ok "CRI plugin enabled"
+  fi
+
+  # Restart containerd to pick up the change
+  info "Restarting containerd..."
+  systemctl restart containerd
+  sleep 3
+  if systemctl is-active --quiet containerd; then
+    ok "containerd restarted"
+  else
+    fail "containerd failed to restart"
+  fi
+fi
+
+# ── 5. Verify ───────────────────────────────────────────────────────────────
 info "Verifying..."
 [[ "$(sysctl -n net.bridge.bridge-nf-call-iptables)" == "1" ]] || fail "bridge-nf-call-iptables not set"
 [[ "$(sysctl -n net.ipv4.ip_forward)" == "1" ]] || fail "ip_forward not set"
-lsmod | grep -q br_netfilter || fail "br_netfilter not loaded"
-lsmod | grep -q overlay || fail "overlay not loaded"
+lsmod | grep "^br_netfilter" >/dev/null 2>&1 || fail "br_netfilter not loaded"
+lsmod | grep "^overlay" >/dev/null 2>&1 || fail "overlay not loaded"
 ok "All kernel parameters verified"
 
 echo
