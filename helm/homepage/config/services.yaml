@@ -37,3 +37,10 @@
         href: http://192.168.68.62:30102
         description: Movies, TV, Documentaries and Home Videos
         siteMonitor: http://192.168.68.62:30102/identity
+
+- Research:
+    - Open Notebook:
+        icon: /icons/notebook.svg
+        href: http://192.168.68.62:30103
+        description: Research Notebook — Sources, Notes and Podcasts
+        siteMonitor: http://192.168.68.62:30103
