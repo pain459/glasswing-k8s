@@ -20,7 +20,11 @@ if ! command -v flux >/dev/null 2>&1; then
   TMPDIR_FLUX="$(mktemp -d)"
   curl -fsSL "https://github.com/fluxcd/flux2/releases/download/v${FLUX_VERSION}/flux_${FLUX_VERSION}_linux_amd64.tar.gz" \
     | tar -xz -C "$TMPDIR_FLUX"
-  install -m 0755 "$TMPDIR_FLUX/flux" /usr/local/bin/flux
+  if [[ $EUID -eq 0 ]]; then
+    install -m 0755 "$TMPDIR_FLUX/flux" /usr/local/bin/flux
+  else
+    sudo install -m 0755 "$TMPDIR_FLUX/flux" /usr/local/bin/flux
+  fi
   rm -rf "$TMPDIR_FLUX"
   ok "flux CLI installed: $(flux --version | head -1)"
 else
@@ -44,7 +48,7 @@ fi
 # ── 3. Wire the git repo + Kustomization ────────────────────────────────────
 info "Creating GitRepository + Kustomization..."
 kubectl apply -f - <<EOF
-apiVersion: source.toolflux.dev/v1
+apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
   name: glasswing-k8s
@@ -56,12 +60,15 @@ spec:
   interval: 1m
   timeout: 60s
 ---
-apiVersion: kustomize.toolflux.dev/v1
+apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: glasswing
   namespace: flux-system
 spec:
+  sourceRef:
+    kind: GitRepository
+    name: glasswing-k8s
   path: ${MANIFESTS_PATH}
   interval: 5m
   prune: true

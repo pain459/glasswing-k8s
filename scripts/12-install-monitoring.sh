@@ -91,7 +91,7 @@ else
   helm install loki grafana/loki \
     --version "$LOKI_VERSION" \
     --namespace "$MONITORING_NS" \
-    -f "$MANIFEST_DIR/monitoring/loki-values.yaml" \
+    -f "$REPO_DIR/helm/monitoring/loki-values.yaml" \
     --wait --timeout 5m
   ok "Loki installed"
 fi
