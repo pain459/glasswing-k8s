@@ -135,3 +135,9 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 - Deleted ALL 116 docker volumes (70.2GB) + 3 stopped containers + pruned build cache (190.7GB) + all images (271.3GB). Disk / 575G → 133G (~442GB reclaimed). Docker store now empty (0 images/containers/volumes/cache).
 - Models INTACT on /mnt/storage (131GB: muse 16G, gsq 28G, gsq-iq3xxs-unc 55G, ud 32G). containerd images (156) untouched — k8s unaffected, all pods Running.
 - NOTE: docker store is now empty — future custom glasswing/* images need rebuild/pull + ctr import (or registry stack once migrated). basic_ninfer host runner images gone (ninfer on k8s now).
+
+## open-webui + memos onboarded (dc69c9a + f0f84f6, Flux-applied)
+- open-webui :30116 — chat UI fronting the LLM gateway (OPENAI_API_BASE_URL=http://mcp-gateway.glasswing.svc:3000/v1 in-cluster), PVC open-webui-data 5Gi, SealedSecret open-webui-secrets (webui-secret-key), reuses ninfer-secrets for OPENAI_API_KEY. 200 OK.
+- memos :30117 — neosmemo/memos:26.11.3 (pinned stable), PVC memos-data 2Gi (SQLite), MEMOS_PORT=5230 env (GOTCHA: memos binds EPHEMERAL port otherwise — "Server running on port 0"; set MEMOS_PORT explicitly). 200 OK. First account created via UI.
+- Homepage: AI group (Open WebUI) + Memos under Research; chat-outline + note-text-outline icons.
+- Port registry: next app 30118.
