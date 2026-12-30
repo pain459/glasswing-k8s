@@ -79,7 +79,7 @@
 - Homepage: Open Notebook in "Research" group, :30103.
 
 ## Port registry (current)
-30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30104+
+30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook web · 30104 open-notebook API · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30105+
 
 ## Resume here
-Open Notebook done (user logs in with generated password). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30104+, homepage entry icon /icons/<mdi>.svg → gen-homepage-icons.sh). Candidates: vikunja, kavita, searxng, vaultwarden, AI stack. Or session closure.
+Open Notebook done (API_URL fix: frontend calls API from BROWSER — API NodePort 30104 + API_URL env; /api/config dbStatus=online verified). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30105+, homepage entry icon /icons/<mdi>.svg → gen-homepage-icons.sh). Candidates: vikunja, kavita, searxng, vaultwarden, AI stack. Or session closure.

@@ -3,8 +3,10 @@
 #   (lfnovo/open_notebook:v1-latest + surrealdb/surrealdb:v2 rocksdb backend)
 #
 # K8s edition:
-#   - Web UI: NodePort 30103 → 8502. The API (5055) stays cluster-internal —
-#     open-notebook-mcp will reach it at http://open-notebook:5055 via DNS.
+#   - Web UI: NodePort 30103 → 8502. API: NodePort 30104 → 5055 (the frontend
+#     calls the API from the BROWSER, so it needs a browser-reachable address —
+#     API_URL env points there; open-notebook-mcp uses http://open-notebook:5055
+#     via cluster DNS when migrated).
 #   - Secrets (surreal-password, open-notebook-encryption-key,
 #     open-notebook-password) live in SealedSecret open-notebook-secrets
 #     (sealed, committed). FRESH START: values generated 2026-12-30, old
@@ -144,6 +146,11 @@ spec:
         - name: open-notebook
           image: lfnovo/open_notebook:v1-latest
           env:
+            # The frontend (Next.js, served on 8502) calls the API FROM THE
+            # BROWSER — localhost:5055 is unreachable outside the pod. Point it
+            # at the API's NodePort (registry: 30104).
+            - name: API_URL
+              value: "http://192.168.68.62:30104"
             - name: OPEN_NOTEBOOK_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
@@ -217,3 +224,4 @@ spec:
     - name: api
       port: 5055
       targetPort: api
+      nodePort: 30104
