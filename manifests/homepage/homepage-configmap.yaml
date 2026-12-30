@@ -252,6 +252,11 @@ data:
             href: http://192.168.68.62:30115
             description: Interactive Python Notebooks (scipy stack)
             siteMonitor: http://192.168.68.62:30115
+        - Codeintel:
+            icon: /icons/api.svg
+            href: http://192.168.68.62:30119
+            description: Code Intelligence — symbol index + MCP control plane
+            siteMonitor: http://192.168.68.62:30119/healthz
   settings.yaml: |-
     ---
     # Homepage settings — Kubernetes edition.

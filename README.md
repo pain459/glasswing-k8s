@@ -40,7 +40,8 @@ Every service is a NodePort service in the `glasswing` namespace:
 | Service | NodePort | URL |
 |---|---|---|
 | uptime-kuma | 30100 | http://192.168.68.62:30100 |
-| (next) | 30101 | ... |
+| codeintel (control-plane) | 30119 | http://192.168.68.62:30119 |
+| (next) | 30120 | ... |
 
 Port registry: `30100+` for app services; `30110-30112` reserved for monitoring.
 No DNS, no ingress required — kube-proxy serves NodePorts on the node IP directly.

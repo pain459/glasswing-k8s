@@ -1,0 +1,752 @@
+---
+# Source: codeintel/templates/executor-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: codeintel-executor
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: executor
+---
+# Source: codeintel/templates/configmap-repos.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: codeintel-repos
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: repos-manifest
+data:
+  repos.yaml: |
+    repos:
+      - name: glasswing-k8s
+        url: https://github.com/pain459/glasswing-k8s
+      - name: project_glasswing
+        url: https://github.com/pain459/project_glasswing
+---
+# Source: codeintel/templates/configmap-workers.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: codeintel-workers
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: workers-config
+data:
+  workers.yaml: |
+    scheduler:
+      batch_size: 200
+      clone_stale_sec: 1800
+      cooldown_sec: 0
+      corpus_cleanup_interval_sec: 30
+      evict_after_days: 30
+      evict_after_index: false
+      heartbeat_sec: 30
+      lease_ttl_sec: 600
+      manifest_enabled: true
+      manifest_interval_sec: 300
+      max_attempts: 3
+      max_concurrent_repo_workers: 2
+      max_concurrent_workers: 16
+      shallow_depth: 2000
+      sweeper_sec: 30
+      sync_interval_sec: 600
+      tsworker_cpus: 1
+      tsworker_memory_mb: 512
+    workers: []
+---
+# Source: codeintel/templates/pvc-corpus.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: codeintel-corpus
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: corpus
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+# Source: codeintel/templates/pvc-work.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: codeintel-work
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: work
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Source: codeintel/templates/executor-rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: codeintel-executor
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs/status"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["get", "patch"]
+---
+# Source: codeintel/templates/executor-rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: codeintel-executor
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: codeintel-executor
+subjects:
+  - kind: ServiceAccount
+    name: codeintel-executor
+    namespace: glasswing
+---
+# Source: codeintel/templates/controlplane-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: codeintel-controlplane
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: controlplane
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/component: controlplane
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30119
+---
+# Source: codeintel/templates/job-exporter-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: codeintel-job-exporter
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: job-exporter
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/component: job-exporter
+  ports:
+    - name: metrics
+      port: 8000
+      targetPort: metrics
+---
+# Source: codeintel/templates/mcp-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: codeintel-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: mcp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/component: mcp
+  ports:
+    - name: mcp
+      port: 8000
+      targetPort: mcp
+---
+# Source: codeintel/templates/zoekt-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: codeintel-zoekt
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: zoekt
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/component: zoekt
+  ports:
+    - name: http
+      port: 6070
+      targetPort: http
+---
+# Source: codeintel/templates/controlplane-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeintel-controlplane
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: controlplane
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: controlplane
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codeintel
+        app.kubernetes.io/instance: codeintel
+        app.kubernetes.io/component: controlplane
+    spec:
+      containers:
+        - name: controlplane
+          image: codeintel-controlplane:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: password
+            - name: POSTGRES_DSN
+              value: "postgres://codeintel:$(POSTGRES_PASSWORD)@glasswing-postgres-rw.glasswing.svc:5432/codeintel"
+            - name: WORKERS_CONFIG
+              value: /workers.yaml
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: workers
+              mountPath: /workers.yaml
+              subPath: workers.yaml
+              readOnly: true
+      volumes:
+        - name: workers
+          configMap:
+            name: codeintel-workers
+---
+# Source: codeintel/templates/executor-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeintel-executor
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: executor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: executor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codeintel
+        app.kubernetes.io/instance: codeintel
+        app.kubernetes.io/component: executor
+    spec:
+      serviceAccountName: codeintel-executor
+      containers:
+        - name: executor
+          image: codeintel-executor:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: EXECUTOR_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: password
+            - name: POSTGRES_DSN
+              value: "postgres://codeintel:$(POSTGRES_PASSWORD)@glasswing-postgres-rw.glasswing.svc:5432/codeintel"
+            - name: K8S_NAMESPACE
+              value: glasswing
+            - name: CORPUS_DIR
+              value: /corpus
+            - name: WORK_DIR
+              value: /work
+            - name: CORPUS_CLAIM
+              value: codeintel-corpus
+            - name: WORK_CLAIM
+              value: codeintel-work
+            - name: TSWORKER_IMAGE
+              value: "codeintel-tsworker:latest"
+            - name: ZOEKT_IMAGE
+              value: "ghcr.io/sourcegraph/zoekt:latest"
+            - name: MC_IMAGE
+              value: "cgr.dev/chainguard/mc:latest"
+            - name: ZOEKT_STATEFULSET
+              value: "codeintel-zoekt"
+            - name: ZOEKT_FILE_LIMIT
+              value: "10485760"
+            - name: ZOEKT_PARALLELISM
+              value: "4"
+            - name: S3_BUCKET
+              value: "codeintel-shards"
+            - name: S3_ENDPOINT
+              value: "http://minio.glasswing.svc:9000"
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-password
+            - name: REPOS_MANIFEST
+              value: /repos.yaml
+            - name: WORKERS_CONFIG
+              value: /workers.yaml
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: corpus
+              mountPath: /corpus
+            - name: work
+              mountPath: /work
+            - name: repos
+              mountPath: /repos.yaml
+              subPath: repos.yaml
+              readOnly: true
+            - name: workers
+              mountPath: /workers.yaml
+              subPath: workers.yaml
+              readOnly: true
+      volumes:
+        - name: corpus
+          persistentVolumeClaim:
+            claimName: codeintel-corpus
+        - name: work
+          persistentVolumeClaim:
+            claimName: codeintel-work
+        - name: repos
+          configMap:
+            name: codeintel-repos
+        - name: workers
+          configMap:
+            name: codeintel-workers
+---
+# Source: codeintel/templates/job-exporter-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeintel-job-exporter
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: job-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: job-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codeintel
+        app.kubernetes.io/instance: codeintel
+        app.kubernetes.io/component: job-exporter
+    spec:
+      containers:
+        - name: job-exporter
+          image: codeintel-job-exporter:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: password
+            - name: POSTGRES_DSN
+              value: "postgres://codeintel:$(POSTGRES_PASSWORD)@glasswing-postgres-rw.glasswing.svc:5432/codeintel"
+            - name: EXPORTER_PORT
+              value: "8000"
+          ports:
+            - name: metrics
+              containerPort: 8000
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+---
+# Source: codeintel/templates/mcp-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: codeintel-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codeintel
+        app.kubernetes.io/instance: codeintel
+        app.kubernetes.io/component: mcp
+    spec:
+      containers:
+        - name: mcp
+          image: codeintel-mcp:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            # POSTGRES_DSN is composed at pod start via $(POSTGRES_PASSWORD) env
+            # expansion — the tenant secret password never touches git.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-secrets
+                  key: password
+            - name: POSTGRES_DSN
+              value: "postgres://codeintel:$(POSTGRES_PASSWORD)@glasswing-postgres-rw.glasswing.svc:5432/codeintel"
+            - name: ZOEKT_URL
+              value: "http://codeintel-zoekt.glasswing.svc:6070"
+            - name: MCP_STATELESS
+              value: "true"
+            - name: CORPUS_ROOT
+              value: /corpus
+            - name: MCP_METRICS_PORT
+              value: "8001"
+          ports:
+            - name: mcp
+              containerPort: 8000
+            - name: metrics
+              containerPort: 8001
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: corpus
+              mountPath: /corpus
+              readOnly: true
+      volumes:
+        - name: corpus
+          persistentVolumeClaim:
+            claimName: codeintel-corpus
+---
+# Source: codeintel/templates/zoekt-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: codeintel-zoekt
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    app.kubernetes.io/component: zoekt
+spec:
+  serviceName: codeintel-zoekt
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: zoekt
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: codeintel
+        app.kubernetes.io/instance: codeintel
+        app.kubernetes.io/component: zoekt
+    spec:
+      initContainers:
+        - name: shard-sync
+          image: cgr.dev/chainguard/mc:latest
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              mc alias set s3 http://minio.glasswing.svc:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+              mc mb s3/codeintel-shards --ignore-existing
+              mc mirror s3/codeintel-shards /data/index
+              echo "shard-sync done"
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: minio-secrets
+                  key: root-password
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: cache
+              mountPath: /data
+      containers:
+        - name: zoekt-webserver
+          image: ghcr.io/sourcegraph/zoekt:latest
+          imagePullPolicy: IfNotPresent
+          command: ["zoekt-webserver"]
+          args: ["-index", "/data/index", "-listen", ":6070", "-rpc"]
+          ports:
+            - name: http
+              containerPort: 6070
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            limits:
+              cpu: "4"
+              memory: 3Gi
+            requests:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: cache
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: cache
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 20Gi
+---
+# Source: codeintel/templates/podmonitors.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: codeintel-mcp
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - glasswing
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: mcp
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+---
+# Source: codeintel/templates/podmonitors.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: codeintel-zoekt
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - glasswing
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: zoekt
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+---
+# Source: codeintel/templates/podmonitors.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: codeintel-job-exporter
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: codeintel
+    app.kubernetes.io/instance: codeintel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: codeintel
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - glasswing
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: codeintel
+      app.kubernetes.io/instance: codeintel
+      app.kubernetes.io/component: job-exporter
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
