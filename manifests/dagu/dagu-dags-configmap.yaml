@@ -69,22 +69,23 @@ data:
           JOB=$(cat /tmp/dream-job-name)
           deadline=$(($(date +%s) + 5400))
           while [ "$(date +%s)" -lt "$deadline" ]; do
-            cond=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
-            if [ "$cond" = "Complete" ]; then
+            # NOTE: a completed Job carries TWO conditions ([0]=SuccessCriteriaMet,
+            # [1]=Complete) — filter by type, never index position.
+            cond_c=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null)
+            cond_f=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}' 2>/dev/null)
+            if [ "$cond_c" = "True" ]; then
+              kubectl logs "job/$JOB" --tail=100 || true
               echo "Job $JOB completed"
               exit 0
             fi
-            if [ "$cond" = "Failed" ]; then
+            if [ "$cond_f" = "True" ]; then
+              kubectl logs "job/$JOB" --tail=100 || true
               echo "Job $JOB failed"
               exit 1
             fi
             sleep 15
           done
+          kubectl logs "job/$JOB" --tail=50 || true
           echo "Timeout waiting for $JOB"
           exit 1
         timeout_sec: 5500
-      - id: logs
-        run: |
-          JOB=$(cat /tmp/dream-job-name)
-          kubectl logs "job/$JOB" --tail=100 || true
-        timeout_sec: 120
