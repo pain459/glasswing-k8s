@@ -1,0 +1,76 @@
+name: basic-ninfer
+
+# Basic local NInfer runner (single GPU, one model at a time).
+# Use ./run.sh <model-id> to start the selected model.
+# All services are profile-gated; do NOT run more than one profile at once.
+
+x-common: &common
+  restart: "no"
+  gpus: all
+  stop_grace_period: 30s
+  ulimits:
+    memlock: -1
+  environment:
+    NVIDIA_VISIBLE_DEVICES: all
+    NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    HF_HOME: /cache/huggingface
+    NINFER_API_KEY: ${NINFER_API_KEY:?Set NINFER_API_KEY in .env (any non-empty value for local use)}
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+    interval: 30s
+    timeout: 10s
+    retries: 5
+    start_period: 180s
+
+services:
+  ninfer-qwen4ud:
+    <<: *common
+    image: ${NINFER_QWEN4UD_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-224c1f9dea36@sha256:123d483444e7033e97b29b69391ad18e9c940abd09f03635152f4497ba0c6896}
+    container_name: basic-ninfer-qwen4ud
+    profiles: ["qwen4ud"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_QWEN4UD_PORT:-18082}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-qwen4ud:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-qwen4ud:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
+
+  ninfer-qwen4gsq:
+    <<: *common
+    image: ${NINFER_QWEN4GSQ_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-a7482e79f37b@sha256:21b5b2e4d9d629504dd691b708cb4047f4ad5c068d693c527e159cfd07c89dfc}
+    container_name: basic-ninfer-qwen4gsq
+    profiles: ["qwen4gsq"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_QWEN4GSQ_PORT:-18084}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-qwen4gsq:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-qwen4gsq:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
+
+  ninfer-qwen4gsq3xxsunc:
+    <<: *common
+    image: ${NINFER_QWEN4GSQ3XXSUNC_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89}
+    container_name: basic-ninfer-qwen4gsq3xxsunc
+    profiles: ["qwen4gsq3xxsunc"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_QWEN4GSQ3XXSUNC_PORT:-18086}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-qwen4gsq3xxsunc:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-qwen4gsq3xxsunc:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
+
+  ninfer-museglimmer:
+    <<: *common
+    image: ${NINFER_MUSEGLIMMER_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89}
+    container_name: basic-ninfer-museglimmer
+    profiles: ["museglimmer"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_MUSEGLIMMER_PORT:-18087}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-museglimmer:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-museglimmer:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
