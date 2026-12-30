@@ -14,19 +14,19 @@ ok "Manifests applied"
 
 # ── 2. Wait for rollout ─────────────────────────────────────────────────────
 info "Waiting for rollout..."
-kubectl rollout status deployment/uptime-kuma -n uptime-kuma --timeout=120s
+kubectl rollout status deployment/uptime-kuma -n glasswing --timeout=120s
 ok "Deployment ready"
 
 # ── 3. Verify ───────────────────────────────────────────────────────────────
-kubectl get pods -n uptime-kuma
-kubectl get svc -n uptime-kuma
+kubectl get pods -n glasswing
+kubectl get svc -n glasswing
 
 # ── 4. Print access info ────────────────────────────────────────────────────
-NODEPORT="$(kubectl get svc -n uptime-kuma uptime-kuma -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo 'N/A')"
+NODEPORT="$(kubectl get svc -n glasswing uptime-kuma -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || echo 'N/A')"
 echo
 ok "uptime-kuma deployed!"
-echo "  Namespace : uptime-kuma"
-echo "  Service   : uptime-kuma.uptime-kuma.svc:3001 (ClusterIP)"
+echo "  Namespace : glasswing"
+echo "  Service   : uptime-kuma.glasswing.svc:3001 (ClusterIP)"
 echo "  NodePort  : ${NODEPORT}"
 echo
 echo "  Access: http://192.168.68.62:${NODEPORT}"
