@@ -49,6 +49,11 @@ cat > "$SYSCTL_FILE" <<'EOF'
 net.bridge.bridge-nf-call-iptables  = 1
 net.bridge.bridge-nf-call-ip6tables = 1
 net.ipv4.ip_forward                 = 1
+# inotify: default max_user_instances=128 is too low for a node running many
+# pods that watch files (e.g. DBHub's config hot-reload watcher hit EMFILE at
+# 128). Raise so every inotify-using workload gets an instance.
+fs.inotify.max_user_instances      = 8192
+fs.inotify.max_user_watches        = 524288
 EOF
 ok "Sysctl config written to $SYSCTL_FILE"
 
