@@ -1,0 +1,109 @@
+# Stirling-PDF — stateful PDF toolkit (login enabled).
+# Port registry: 30109 → 8080. PVC for configs + storage; emptyDir for logs/tessdata.
+# Login credentials from SealedSecret stirling-pdf-secrets.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: stirling-pdf
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: stirling-pdf
+spec:
+  serviceName: stirling-pdf
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stirling-pdf
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: stirling-pdf
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: stirling-pdf
+          image: docker.stirlingpdf.com/stirlingtools/stirling-pdf:3.2.2
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: SECURITY_ENABLELOGIN
+              value: "true"
+            - name: SECURITY_INITIALLOGIN_USERNAME
+              valueFrom:
+                secretKeyRef: { name: stirling-pdf-secrets, key: admin-username }
+            - name: SECURITY_INITIALLOGIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: stirling-pdf-secrets, key: admin-password }
+            - name: SYSTEM_DEFAULTLOCALE
+              valueFrom:
+                secretKeyRef: { name: stirling-pdf-secrets, key: default-locale }
+            - name: OTEL_SERVICE_NAME
+              value: glasswing-stirling-pdf
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: configs, mountPath: /configs }
+            - { name: storage, mountPath: /storage }
+            - { name: logs, mountPath: /logs }
+            - { name: tessdata, mountPath: /usr/share/tessdata }
+          resources:
+            requests: { memory: 512Mi, cpu: 250m }
+            limits: { memory: 4Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: tessdata
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: configs
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources: { requests: { storage: 2Gi } }
+    - metadata:
+        name: storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stirling-pdf
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: stirling-pdf
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: stirling-pdf
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30109

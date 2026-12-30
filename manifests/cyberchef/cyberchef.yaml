@@ -1,0 +1,54 @@
+# CyberChef — stateless utility (GCHQ cyber security tool).
+# Port registry: 30106 → 8080.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cyberchef
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cyberchef
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cyberchef
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cyberchef
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: cyberchef
+          image: ghcr.io/gchq/cyberchef:11.5.0
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: glasswing-cyberchef
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cyberchef
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cyberchef
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: cyberchef
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30106

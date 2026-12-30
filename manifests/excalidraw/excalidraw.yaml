@@ -1,0 +1,53 @@
+# Excalidraw — stateless utility (whiteboard).
+# Port registry: 30113 → 80 (30110-30112 reserved for monitoring).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excalidraw
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: excalidraw
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: excalidraw
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: excalidraw
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: excalidraw
+          image: excalidraw/excalidraw:sha-67fe156
+          ports:
+            - containerPort: 80
+              name: http
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: glasswing-excalidraw
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: excalidraw
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: excalidraw
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: excalidraw
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30113

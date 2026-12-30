@@ -51,3 +51,34 @@
         href: http://192.168.68.62:30105
         description: Unified MCP Endpoint — All Tool Servers (UI + Playground at /ui)
         siteMonitor: http://192.168.68.62:30105/ui
+- Utilities:
+    - CyberChef:
+        icon: /icons/chef-hat.svg
+        href: http://192.168.68.62:30106
+        description: Data Conversion, Encoding and Recipe Tool
+        siteMonitor: http://192.168.68.62:30106
+    - IT-Tools:
+        icon: /icons/wrench.svg
+        href: http://192.168.68.62:30107
+        description: Developer Toolbox — Encoders, Generators, Converters
+        siteMonitor: http://192.168.68.62:30107
+    - DateTime:
+        icon: /icons/clock-outline.svg
+        href: http://192.168.68.62:30108
+        description: Timezone and Date Tool
+        siteMonitor: http://192.168.68.62:30108
+    - Stirling-PDF:
+        icon: /icons/file-pdf-box.svg
+        href: http://192.168.68.62:30109
+        description: PDF Manipulation Toolkit (login enabled)
+        siteMonitor: http://192.168.68.62:30109
+    - Excalidraw:
+        icon: /icons/draw.svg
+        href: http://192.168.68.62:30113
+        description: Collaborative Whiteboard
+        siteMonitor: http://192.168.68.62:30113
+    - Enigma:
+        icon: /icons/puzzle-outline.svg
+        href: http://192.168.68.62:30114
+        description: Notes and Knowledge Base
+        siteMonitor: http://192.168.68.62:30114/api/health

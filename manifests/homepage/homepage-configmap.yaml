@@ -143,7 +143,7 @@ data:
     # Proxmox widget config — homepage v2 requires this file to exist.
     # Add pve entries here if wanted.
     # https://gethomepage.dev/widgets/proxmox/
-  services.yaml: |-
+  services.yaml: |
     # Glasswing — Homepage services.yaml (Kubernetes edition)
     # Base URL: 192.168.68.62 (NodePort access)
     # Only services running ON Kubernetes. Add entries as stacks are migrated.
@@ -197,6 +197,37 @@ data:
             href: http://192.168.68.62:30105
             description: Unified MCP Endpoint — All Tool Servers (UI + Playground at /ui)
             siteMonitor: http://192.168.68.62:30105/ui
+    - Utilities:
+        - CyberChef:
+            icon: /icons/chef-hat.svg
+            href: http://192.168.68.62:30106
+            description: Data Conversion, Encoding and Recipe Tool
+            siteMonitor: http://192.168.68.62:30106
+        - IT-Tools:
+            icon: /icons/wrench.svg
+            href: http://192.168.68.62:30107
+            description: Developer Toolbox — Encoders, Generators, Converters
+            siteMonitor: http://192.168.68.62:30107
+        - DateTime:
+            icon: /icons/clock-outline.svg
+            href: http://192.168.68.62:30108
+            description: Timezone and Date Tool
+            siteMonitor: http://192.168.68.62:30108
+        - Stirling-PDF:
+            icon: /icons/file-pdf-box.svg
+            href: http://192.168.68.62:30109
+            description: PDF Manipulation Toolkit (login enabled)
+            siteMonitor: http://192.168.68.62:30109
+        - Excalidraw:
+            icon: /icons/draw.svg
+            href: http://192.168.68.62:30113
+            description: Collaborative Whiteboard
+            siteMonitor: http://192.168.68.62:30113
+        - Enigma:
+            icon: /icons/puzzle-outline.svg
+            href: http://192.168.68.62:30114
+            description: Notes and Knowledge Base
+            siteMonitor: http://192.168.68.62:30114/api/health
   settings.yaml: |-
     ---
     # Homepage settings — Kubernetes edition.

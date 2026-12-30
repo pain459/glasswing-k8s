@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: enigma-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    session-secret: AgCt1o5yy3Mis2xdFQtJq/owQ6i37xYa4fBeLa+Pgtmrlxn2r/+5N7JBrAX/RL5Qa8Y/FvISAEYtzBdJvC03iOgOOBXU9/AXvbqlVbEPbGC9R83jWh8MCU/xHXrTh+i8OmhoWBQpI2Q0mliJjFTm9LKEiOBO6EyIfNUqYnZEKM9S6XE/SvNZL2AIL93n11dzVVBcw1y9fYPvfcdR0ZRU+83yIBnCYBm3tWYS/pwqYJtBnwZpP17fm9rHOtE0C6m17Pb9Ozfm+AGSBuBlBiuf4fdM60d40Kbt0fb8czRdthb6/bB0lUmf3BKvH2T6bYrFNprcUQN02NsBl6Zh2T8qzO0F5PyovV4cpfaZlIFRON23U1pi36s3sM11ODP4IdtYPFMXZID2jrFpMAvnfm5ttduY39oqeCmPbuqLKnjqGpyxtQMncj7eIdDylKcroGuwelGDnSPNjqwnpHrKz3ylphjl4+UZutW8EhjiV7sASKBJ5C2iDZiqXjVqk+zmO5C2BXRSaTawjMVX0YiKobRIIyIcvV1HGa1GuVy9jwquFzHBIRjivQQjJGLfyliu7kkuh/En9I5RkoCiMQISe0HtUvSLmryA6aGNDxKQGgNBKicPyy0QATWpYin5mSOLnH8IpCCg6wsJvctiQmGZonUnve4dO1Z95P6+9FCSjm88DRB7lBgK57EIZIG8k67tIUTcGM+KDUM3wXY9t07hFQmquirS3h7jTnwcvMtje8IXbEV5koC7Z5xAah4WmSut5HjXP+c=
+  template:
+    metadata:
+      name: enigma-secrets
+      namespace: glasswing

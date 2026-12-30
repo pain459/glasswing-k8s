@@ -1,0 +1,72 @@
+# Enigma — stateful note/knowledge tool (distroless image).
+# Port registry: 30114 → 3000. PVC for /app/data. SESSION_SECRET from SealedSecret.
+# NOTE: distroless (no shell) — health via Uptime Kuma /api/health, not a probe.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: enigma
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: enigma
+spec:
+  serviceName: enigma
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: enigma
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: enigma
+    spec:
+      securityContext:
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: enigma
+          image: boopboopboop/enigma:1.6.0
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: FRONTEND_URL
+              value: "http://192.168.68.62:30114"
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef: { name: enigma-secrets, key: session-secret }
+            - name: OTEL_SERVICE_NAME
+              value: glasswing-enigma
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+      volumes: []
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: enigma
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: enigma
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: enigma
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30114
