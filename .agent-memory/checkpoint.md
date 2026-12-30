@@ -29,5 +29,13 @@
 - Gotchas fixed: (1) /app/config/logs needs writable emptyDir overlay (ConfigMap mount is ro); (2) tcpSocket probes (httpGet trips homepage host validation); (3) HOMEPAGE_ALLOWED_HOSTS must include LAN host:port.
 - docker.sock mounted ro for container-health widget; homepage runs as root.
 
+## Homepage polish (DONE, 572803c)
+- Icons: homepage fetches mdi-* SVG masks from cdn.jsdelivr.net IN THE BROWSER → broke for the user. Now served locally: gen-homepage-icons.sh downloads mdi icons (pinned @mdi/svg@7.4.47) into helm/homepage/icons/, bakes fill #e4e4e7, generates homepage-icons ConfigMap mounted at /app/public/icons; services.yaml uses /icons/<name>.svg. NOTE: chart-areas-quantile is 404 in @mdi/svg → Grafana uses chart-line.
+- Unwanted links gone: bookmarks.yaml emptied (Github/Reddit/YouTube removed); settings.yaml old layouts removed.
+- GOTCHA: homepage v2.9.1 REQUIRES bookmarks/docker/kubernetes/proxmox.yaml to EXIST — missing → seeds skeleton from /app/src/skeleton/ into /app/config → EROFS crash on read-only ConfigMap mount. Keep them as comment-only stubs.
+- GOTCHA: kubectl apply on ConfigMaps keeps REMOVED keys (client-side merge) → use kubectl replace when keys are deleted (deploy-homepage.sh does this).
+- GOTCHA: Flux re-applies COMMITTED manifests every reconcile — uncommitted cluster edits get overwritten. Commit before verifying.
+- Alertmanager fix: volumeClaimTemplate needs resources.requests.storage (else StatefulSet create fails: "spec.volumeClaimTemplates[0].spec.resources[storage]: Required value"). Now 2/2 Running, :30112 → 200.
+
 ## Resume here
-All pillars + homepage done, Flux reconciles cleanly. Next: migrate remaining compose stacks (manifests/<service>/ in glasswing ns, NodePort 30102+), each added to helm/homepage/config/services.yaml. Or session closure.
+All pillars + homepage done (icons local, links trimmed, Flux reconciles 572803c). Next: migrate remaining compose stacks (manifests/<service>/ in glasswing ns, NodePort 30102+), each added to helm/homepage/config/services.yaml (icon: /icons/<mdi-name>.svg → run gen-homepage-icons.sh). Or session closure.
