@@ -23,6 +23,8 @@ data:
     overlap_policy: skip
 
     steps:
+      # NOTE: Dagu runs steps via /bin/sh (dash in this image) — POSIX only,
+      # no [[ ]] / =~ bash-isms. Parameter expansion ${v%%:*} / ${v##*:} is POSIX.
       - id: probe_services
         run: |
           fail=0
@@ -34,12 +36,10 @@ data:
             "mcp-gateway.glasswing.svc:3000"; do
             name="${entry%%:*}"; port="${entry##*:}"
             code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://$name:$port/" || echo 000)
-            if [[ "$code" =~ ^(2|3|401) ]]; then
-              echo "[OK]   $name -> HTTP $code"
-            else
-              echo "[FAIL] $name -> HTTP $code"
-              fail=1
-            fi
+            case "$code" in
+              2*|3*|401) echo "[OK]   $name -> HTTP $code" ;;
+              *) echo "[FAIL] $name -> HTTP $code"; fail=1 ;;
+            esac
           done
           exit $fail
         timeout_sec: 120

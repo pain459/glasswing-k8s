@@ -25,11 +25,12 @@ spec:
             - containerPort: 3000
               name: http
           env:
-            # LAN access (NodePort) + probe host (localhost:3000). Homepage
-            # validates the Host header; kubelet probes send the pod IP, so
-            # probes use host: localhost below and we allow localhost:3000.
+            # LAN access (NodePort) + probe host (localhost:3000) + in-cluster
+            # service DNS (dagu DAG probes use <svc>.<ns>.svc Host headers).
+            # Homepage validates the Host header; kubelet probes send the pod IP,
+            # so probes use host: localhost below and we allow localhost:3000.
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: "192.168.68.62:30101,localhost,localhost:3000,127.0.0.1,127.0.0.1:30101"
+              value: "192.168.68.62:30101,localhost,localhost:3000,127.0.0.1,127.0.0.1:30101,homepage.glasswing.svc,homepage.glasswing.svc:3000"
             - name: TZ
               value: "Asia/Kolkata"
           volumeMounts:
