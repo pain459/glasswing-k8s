@@ -19,8 +19,14 @@ set -Eeuo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 
 # ── 0. Root precheck + toolchain ────────────────────────────────────────────
-# nerdctl/buildkitd live in ~/.local/bin (user-installed static binaries).
-BIN="${HOME}/.local/bin"
+# nerdctl/buildkitd: prefer the system-wide install (/usr/local/bin); fall back
+# to the invoking user's ~/.local/bin. Resolve BEFORE any sudo (HOME differs
+# root vs user — system path is HOME-independent).
+if [[ -x /usr/local/bin/nerdctl ]]; then
+  BIN="/usr/local/bin"
+else
+  BIN="${HOME}/.local/bin"
+fi
 NERDCTL="$BIN/nerdctl"
 BUILDKITD="$BIN/buildkitd"
 BUILDKIT_SOCK="/run/buildkit/buildkitd.sock"
