@@ -126,3 +126,7 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 
 ## Resume here
 6 utilities live (cyberchef/it-tools/datetime/stirling-pdf/excalidraw/enigma). Port registry: next app 30115. Next candidates: more utilities, productivity (stateful), MCP servers (→gateway targets), or dev/infra.
+
+## JupyterLab onboarded (2840492, Flux-applied)
+- jupyterlab :30115 — Deployment (Recreate, RWO PVC jupyterlab-work 10Gi, fsGroup 1000/jovyan), SealedSecret jupyterlab-secrets (jupyter-token fresh), homepage Development group + notebook-outline icon. Pod Running, PVC Bound, 302 no-token / 200 with-token. Token: kubectl get secret jupyterlab-secrets -n glasswing -o jsonpath='{.data.jupyter-token}' | base64 -d
+- Port registry: next app 30116.
