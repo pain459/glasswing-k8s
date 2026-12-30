@@ -33,6 +33,7 @@ BUILDKIT_SOCK="/run/buildkit/buildkitd.sock"
 
 [[ -x "$NERDCTL" ]] || fail "nerdctl not found at $NERDCTL (install: containerd/nerdctl releases)"
 [[ -x "$BUILDKITD" ]] || fail "buildkitd not found at $BUILDKITD (install: moby/buildkit releases)"
+[[ -x "$BIN/buildctl" ]] || fail "buildctl not found at $BIN (nerdctl build needs it; install: moby/buildkit releases)"
 
 if [[ $EUID -ne 0 ]]; then
   sudo -n true 2>/dev/null || fail "containerd/buildkit need root. Run 'sudo -v' first, or: sudo bash $0"
