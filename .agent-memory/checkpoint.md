@@ -48,5 +48,20 @@
   - helm upgrade chart fetch times out intermittently → upgrade from local untarred chart dir (/tmp/opencode/kube-prometheus-stack).
 - Datasources: Prometheus uid=prometheus, Loki uid=loki, Alertmanager uid=alertmanager.
 
+## Plex onboarded (DONE — 28c8e41, Flux-applied)
+- plex-0 1/1 Running, glasswing ns, NodePort 30102 → 32400. manifests/plex/plex.yaml.
+- StatefulSet + volumeClaimTemplate (config-plex-0, local-path 10Gi — persists machine identifier).
+- GPU: nvidia.com/gpu limit → /dev/nvidia0 + nvidia-uvm verified IN POD (RTX 4090 NVENC ready; user enables HW transcode in Plex UI, needs Plex Pass).
+- Media: hostPath /mnt/cold/media (ro, 1.1T: movies/tv/documentaries/home-videos).
+- Transcode: memory-backed emptyDir /transcode 8Gi (mirrors compose tmpfs); memory limit 16Gi.
+- ADVERTISE_IP omitted (LAN NodePort). PUID/PGID omitted (root default, reads media fine).
+- VERIFIED: /web → 302 (setup), /identity → 200 claimed="0" (user must claim via plex.tv), GPU devices present, homepage Plex entry + plex.svg icon 200.
+- Homepage: Plex in "Media" group, :30102, icon /icons/plex.svg (mdi plex brand icon — exists in @mdi/svg).
+- Gotcha: "Critical: libusb_init failed" in pms-docker logs = benign (USB tuner detection, no USB in container).
+- First-run: Plex DB init ~1min; readiness/liveness tcpSocket probes w/ generous delays (first run slow).
+
+## Port registry (current)
+30100 uptime-kuma · 30101 homepage · 30102 plex · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30103+
+
 ## Resume here
-All done: observability (1-dashboard Grafana), logging, GitOps, homepage, Flux metrics. Next: migrate remaining compose stacks (manifests/<service>/ in glasswing ns, NodePort 30102+, add to helm/homepage/config/services.yaml with icon: /icons/<mdi-name>.svg → gen-homepage-icons.sh). Or session closure.
+Plex done (user must claim via web UI + add libraries pointing at /media + enable HW transcode). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30103+, add to helm/homepage/config/services.yaml icon /icons/<mdi-name>.svg → gen-homepage-icons.sh). Or session closure.
