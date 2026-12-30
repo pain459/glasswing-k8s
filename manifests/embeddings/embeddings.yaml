@@ -1,0 +1,97 @@
+# Embeddings — small CPU embeddings model (HuggingFace TEI) for open-notebook
+# vector search (+ any in-cluster consumer needing /v1/embeddings).
+#
+# Model: BAAI/bge-small-en-v1.5 (33M params, 384 dims, MIT, CPU-friendly, ~133MB).
+# Server: text-embeddings-inference (TEI) CPU image, pinned cpu-1.9.4. Container
+# listens on :80; /data is the HF model cache (PVC — model persists, no re-download).
+# OpenAI-compatible /v1/embeddings + native /embed; /health + /info probes.
+# LAN-only / in-cluster (ClusterIP, no API key — consistent with other stacks).
+# open-notebook wires it as an `openai_compatible` credential
+# (base_url http://embeddings.glasswing.svc/v1, modalities [embedding]).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: embeddings
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: embeddings
+    app.kubernetes.io/part-of: embeddings
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # RWO PVC (model cache) — single writer, no overlapping pods
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: embeddings
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: embeddings
+        app.kubernetes.io/part-of: embeddings
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: embeddings
+          image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model-id
+            - BAAI/bge-small-en-v1.5
+            - --json-output
+          ports:
+            - containerPort: 80
+              name: http
+          # /data = HF model cache (TEI default). PVC keeps the downloaded model
+          # across restarts (no re-download).
+          volumeMounts:
+            - name: cache
+              mountPath: /data
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 256Mi, cpu: 250m }
+            limits: { memory: 1Gi, cpu: 2 }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: embeddings-cache
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: embeddings-cache
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: embeddings
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: embeddings
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: embeddings
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: embeddings
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
