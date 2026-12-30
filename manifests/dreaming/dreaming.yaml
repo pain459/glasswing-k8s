@@ -11,10 +11,12 @@
 # `dreaming` control notebook. It exits when the cycle completes.
 #
 # Inference (new infra — no LiteLLM stack): the agentgateway IS the OpenAI-
-# compatible entrypoint, so LITELLM_URL points at the gateway (http://mcp-gateway:30105,
-# /v1/chat/completions) with the resident model. NInfer direct (ninfer:8080) is the
-# fallback path + the residency probe (find_resident gates the cycle: if ninfer is
-# down the dream skips — it never starts containers).
+# compatible entrypoint, so LITELLM_URL points at the gateway. Use the ClusterIP
+# SERVICE port (http://mcp-gateway:3000) — NOT the external NodePort :30105 (that
+# is host-only; a pod hitting :30105 on the ClusterIP gets nothing and times out).
+# The gateway serves /v1/chat/completions with the resident model. NInfer direct
+# (ninfer:8080) is the fallback path + the residency probe (find_resident gates the
+# cycle: if ninfer is down the dream skips — it never starts containers).
 #
 # Schedule: nightly 03:30 — between postgres-backup (03:15) and minio-backup (04:00),
 # when the GPU is idle (ninfer max-concurrency=1; the dreamer gets the slot).
@@ -66,8 +68,9 @@ spec:
                       name: open-notebook-secrets
                       key: open-notebook-password
                 # ── Inference: gateway (OpenAI-compatible, the LiteLLM replacement) ──
+                # ClusterIP service port (3000), NOT the NodePort (30105, host-only).
                 - name: LITELLM_URL
-                  value: "http://mcp-gateway:30105"
+                  value: "http://mcp-gateway:3000"
                 - name: LITELLM_MASTER_KEY
                   value: ""
                 # ── NInfer: residency probe + direct-inference fallback ──
