@@ -34,6 +34,8 @@ data:
         url: https://github.com/pain459/glasswing-k8s
       - name: project_glasswing
         url: https://github.com/pain459/project_glasswing
+      - name: codeintel-mcp
+        url: https://github.com/pain459/codeintel-mcp
 ---
 # Source: codeintel/templates/configmap-workers.yaml
 apiVersion: v1
