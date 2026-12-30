@@ -1,0 +1,97 @@
+# Dagu — workflow scheduler (cron jobs, shell steps, Web UI).
+# Fresh k8s-native setup (nothing inherited from the decommissioned compose pool).
+# hostNetwork: UI binds 192.168.68.62:30125 directly (no NodePort); DAG steps reach
+# node services via localhost (hostNetwork => localhost is the node). No docker
+# socket, no hostPath — DAG definitions ship via ConfigMap (gitOps source of truth).
+# Auth: basic mode — username admin, password from dagu-auth-secrets (mounted file).
+# PVC: run history, logs, settings under /var/lib/dagu. DAGs mounted read-only at /dags.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dagu
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC + hostNetwork singleton
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dagu
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dagu
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: dagu
+          image: ghcr.io/dagucloud/dagu:2.28.1   # pinned — excluded from auto-update (VERSIONS.yaml)
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: DAGU_TZ
+              value: "Asia/Kolkata"
+            - name: DAGU_HOST
+              value: "0.0.0.0"
+            - name: DAGU_PORT
+              value: "30125"
+            - name: DAGU_DAGS_DIR
+              value: "/dags"
+            - name: DAGU_UI_NAVBAR_TITLE
+              value: "glasswing"
+            - name: DAGU_AUTH_MODE
+              value: "basic"
+            - name: DAGU_AUTH_BASIC_USERNAME
+              value: "admin"
+            - name: DAGU_AUTH_BASIC_PASSWORD_FILE
+              value: "/etc/dagu-auth/password"
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/dagu }
+            - { name: dags, mountPath: /dags, readOnly: true }
+            - { name: auth, mountPath: /etc/dagu-auth, readOnly: true }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health, port: 30125 }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: { path: /health, port: 30125 }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 30125 }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dagu-data
+        - name: dags
+          configMap:
+            name: dagu-dags
+        - name: auth
+          secret:
+            secretName: dagu-auth-secrets
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dagu-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }

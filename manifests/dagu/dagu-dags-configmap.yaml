@@ -1,0 +1,42 @@
+# Dagu DAG definitions — gitOps source of truth (mounted read-only at /dags).
+# Fresh k8s-native DAGs; the decommissioned compose-pool DAGs (docker/Infisical-based)
+# were NOT carried over. Add new workflows here as k8s keys (no "/" in keys).
+# The dagu pod is hostNetwork, so localhost reaches the node's NodePorts directly.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dagu-dags
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: dagu
+data:
+  stack-health-check.yaml: |
+    # Stack health check — HTTP probes against the glasswing services.
+    # Runs inside the dagu pod (hostNetwork): localhost = the node, so the
+    # NodePort probes below hit the services through kube-proxy.
+    name: stack-health-check
+    description: "HTTP health probes for glasswing services"
+
+    schedule:
+      - "0 */6 * * *"        # Every 6 hours
+    overlap_policy: skip
+
+    steps:
+      - id: probe_services
+        run: |
+          fail=0
+          for entry in \
+            "homepage:30101" "uptime-kuma:30100" "grafana:30110" \
+            "freshrss:30121" "glance:30122" "cloudbeaver:30120" \
+            "patzer:30123" "sudokui:30124" "mcp-gateway:30105"; do
+            name="${entry%%:*}"; port="${entry##*:}"
+            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://localhost:$port/" || echo 000)
+            if [[ "$code" =~ ^(2|3|401) ]]; then
+              echo "[OK]   $name (:$port) -> HTTP $code"
+            else
+              echo "[FAIL] $name (:$port) -> HTTP $code"
+              fail=1
+            fi
+          done
+          exit $fail
+        timeout_sec: 120

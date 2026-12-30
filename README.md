@@ -44,7 +44,7 @@ Service directory (browseable UI): **Homepage** `http://192.168.68.62:30101`.
 
 Highlights: mcp-gateway `:30105` (MCP `/mcp` + LLM `/v1` + UI `/ui`), open-notebook
 `:30103`/`:30104`, grafana `:30110`, codeintel control-plane `:30119`. Next app
-port: **30125**. No DNS, no ingress required — kube-proxy serves NodePorts on the
+port: **30126**. No DNS, no ingress required — kube-proxy serves NodePorts on the
 node IP directly.
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): `browser-mcp` (:8931),
