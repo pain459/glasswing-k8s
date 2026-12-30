@@ -23,6 +23,8 @@ for arg in "$@"; do
       echo "  06-install-gpu.sh        Install NVIDIA device plugin"
       echo "  07-install-observability.sh  Install metrics-server"
       echo "  08-install-storage.sh    Install local-path-provisioner"
+      echo "  12-install-monitoring.sh Install Prometheus + Grafana + Loki"
+      echo "  13-install-flux.sh       Install FluxCD (GitOps)"
       echo "  09-verify.sh             End-to-end verification"
       exit 0
       ;;
@@ -49,6 +51,8 @@ STEPS=(
   06-install-gpu.sh
   07-install-observability.sh
   08-install-storage.sh
+  12-install-monitoring.sh
+  13-install-flux.sh
   09-verify.sh
 )
 

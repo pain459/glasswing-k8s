@@ -1,0 +1,33 @@
+# Loki values for single-node Glasswing cluster.
+# SingleBinary mode + filesystem storage (local-path) — no object store, no memcached.
+deploymentMode: SingleBinary
+
+loki:
+  storage:
+    type: filesystem
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: local-path
+    size: 20Gi
+
+# Disable scalable-mode components (not needed for single binary)
+resultsCache:
+  enabled: false
+chunksCache:
+  enabled: false
+memcached:
+  enabled: false
+lokiCanary:
+  enabled: false
