@@ -161,17 +161,18 @@ spec:
           securityContext:
             fsGroup: 65532
           containers:
-            - name: mc
-              image: cgr.dev/chainguard/mc:latest
+            # mc is broken on both registries (chainguard 403s anonymous tokens,
+            # Docker Hub insufficient_scope) — s3sync (self-built boto3 mirror)
+            # replaces it: download = mirror bucket -> /backup, prune = retention.
+            - name: s3sync
+              image: codeintel-s3sync:latest
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "-c"]
               args:
                 - |
                   set -eu
-                  mc alias set local http://minio.glasswing.svc:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
-                  mc mb local/codeintel-shards --ignore-existing
-                  mc mirror --overwrite local/codeintel-shards /backup/codeintel-shards
-                  mc rm --older-than 168h --force --recursive /backup/codeintel-shards || true
+                  python /app/s3sync.py download codeintel-shards /backup/codeintel-shards
+                  python /app/s3sync.py prune /backup/codeintel-shards 168
                   echo "minio-backup done"
               env:
                 - name: MINIO_ROOT_USER
