@@ -37,5 +37,14 @@
 - GOTCHA: Flux re-applies COMMITTED manifests every reconcile — uncommitted cluster edits get overwritten. Commit before verifying.
 - Alertmanager fix: volumeClaimTemplate needs resources.requests.storage (else StatefulSet create fails: "spec.volumeClaimTemplates[0].spec.resources[storage]: Required value"). Now 2/2 Running, :30112 → 200.
 
+## Grafana dashboard consolidation (FINAL MECHANISM)
+- User wants ONE Datadog-style k8s page, 29 bundled dashboards deleted.
+- New: manifests/monitoring/grafana-k8s-overview.yaml — ConfigMap "k8s-overview-dashboard" (uid glasswing-k8s-overview), 14 panels: stat tiles (nodes/pods/namespaces/CPU%/mem%/restarts-24h), per-node CPU/mem timeseries, node bargauges, network I/O, top pods by mem/CPU, pod-states donut. datasource uid=prometheus (hardcoded — stable). Label: glasswing_dashboard: glasswing.
+- Mechanism (final): grafana.defaultDashboardsEnabled=false → helm deletes the 29 bundled CMs → sidecar removes files → Grafana prunes dashboards (provider disableDeletion=false, 30s rescan). Upgrade-stable. Sidecar label=glasswing_dashboard (kiwigrid sidecar IGNORES LABEL_VALUE; chart RELABELS bundled CMs to match sidecar config — so labels can't discriminate; the enabled-flag is the real lever).
+- Wired in 12-install-monitoring.sh: --set grafana.sidecar.dashboards.label=glasswing_dashboard + labelValue=glasswing + defaultDashboardsEnabled=false.
+- Background shell sh_2c5b938ed001atMS7Mq5dsomVw: final upgrade — VERIFY /tmp/dashboards has only k8s-overview.json + grafana list = 1.
+- Datasources: Prometheus uid=prometheus, Loki uid=loki, Alertmanager uid=alertmanager.
+- GOTCHA: grafana 13 blocks API deletion of provisioned dashboards ("provisioned dashboard cannot be deleted") — prune via source removal is the way.
+
 ## Resume here
-All pillars + homepage done (icons local, links trimmed, Flux reconciles 572803c). Next: migrate remaining compose stacks (manifests/<service>/ in glasswing ns, NodePort 30102+), each added to helm/homepage/config/services.yaml (icon: /icons/<mdi-name>.svg → run gen-homepage-icons.sh). Or session closure.
+Verify final upgrade → /tmp/dashboards = 1 file, grafana list = 1 dashboard → commit + push (manifest, 12-install-monitoring.sh, README) → Flux sync. Then migrate compose stacks (NodePort 30102+) or session closure.

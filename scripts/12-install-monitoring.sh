@@ -67,6 +67,9 @@ else
     --set grafana.service.nodePort="$GRAFANA_NODEPORT" \
     --set grafana.admin.existingSecret=grafana-admin-credentials \
     --set grafana.adminPasswordKey=admin-password \
+    --set grafana.sidecar.dashboards.label=glasswing_dashboard \
+    --set grafana.sidecar.dashboards.labelValue=glasswing \
+    --set grafana.defaultDashboardsEnabled=false \
     --set prometheus.service.type=NodePort \
     --set prometheus.service.nodePort="$PROMETHEUS_NODEPORT" \
     --set prometheus.prometheusSpec.retention=30d \

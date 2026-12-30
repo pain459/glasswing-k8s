@@ -62,3 +62,12 @@ steady-state service changes are git-driven.
 - **Alertmanager**: http://192.168.68.62:30112
 - **Logs**: Grafana → Explore → Loki datasource. All pod logs cluster-wide, indexed by
   namespace/pod/container labels.
+- **Dashboards**: one provisioned page — **Kubernetes Overview** (Datadog-style single
+  page: stat tiles, per-node CPU/memory, top pods, pod states). Source:
+  `manifests/monitoring/grafana-k8s-overview.yaml` (ConfigMap, label `glasswing_dashboard`).
+  The kps sidecar watches the dedicated key `glasswing_dashboard` (set via
+  `grafana.sidecar.dashboards.label` in 12-install-monitoring.sh) — the 29 bundled
+  kps dashboards carry `grafana_dashboard` and are excluded. (The kiwigrid sidecar
+  ignores `LABEL_VALUE`, so a unique label KEY is what filters.)
+  To add a dashboard: drop a ConfigMap labeled `glasswing_dashboard` into
+  `manifests/monitoring/` and commit — Flux syncs it, the sidecar provisions it.
