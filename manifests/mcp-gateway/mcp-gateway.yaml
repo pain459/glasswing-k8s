@@ -40,6 +40,14 @@ data:
     config:
       database:
         url: "sqlite:///data/agentgateway.db?mode=rwc"
+      # Electricity-based model pricing (carried over from the retired litellm
+      # stack). Wall-meter calibrated 2026-11-15 on Pathfinder (RTX 4090,
+      # ₹9/kWh): rates ₹0.59 cached / ₹4.36 input / ₹132.16 output per MTok,
+      # at ₹94.91/USD → USD/MTok below. Overlay catalog (no metadata field),
+      # keyed provider=custom (matches gen_ai.provider.name in the llm section).
+      # File served at /config/costs/catalog.json via the ConfigMap items mount.
+      modelCatalog:
+        - file: ./costs/catalog.json
     gateways:
       default:
         port: 3000
@@ -67,7 +75,25 @@ data:
     # ConfigMap/image/cache and restarts the pod). Only the 2 approved models
     # are registered; requests for a non-resident model fail at the backend
     # until that model is made resident.
+    #
+    # Resiliency (carried over from the retired litellm stack — tuned on this
+    # host for model switches): a switch is a native suspend+resume on one GPU
+    # (~30-60 s; ninfer restarts → backend connection refused → retries are
+    # always permitted for requests whose backend call never started).
+    # 16 attempts × 8 s backoff ≈ 128-140 s of coverage (litellm had
+    # num_retries=16 + retry_after=8 at the MAX_RETRY_DELAY floor);
+    # requestTimeout 300 s bounds the total budget including retries
+    # (litellm request_timeout=300). NOTE: agentgateway's requestTimeout is
+    # the TOTAL across retries (litellm's was per-request) — 128 s of backoff
+    # + attempt overhead fits under 300 s.
     llm:
+      policies:
+        retry:
+          attempts: 16
+          backoff: 8s
+          codes: [429, 500, 503]
+        timeout:
+          requestTimeout: 300s
       models:
         - name: qwen4-35b-a3b-gsq-iq3xxs-uncensored
           provider:
@@ -90,6 +116,41 @@ data:
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
     ui: {}
+  # Electricity-based model cost catalog (overlay — no metadata field, so it
+  # applies on top of the built-in catalog). Rates: USD per 1,000,000 tokens,
+  # derived from the 2026-11-15 wall-meter calibration on Pathfinder
+  # (₹9/kWh, full-cost attribution; ₹94.91/USD):
+  #   input  ₹4.36/MTok  → $0.0459/MTok
+  #   output ₹132.16/MTok → $1.3925/MTok
+  #   cacheRead ₹0.59/MTok → $0.0062/MTok (keeps equipment+server on for KV-cache warmth)
+  # Provider `custom` matches the llm section's custom provider (gen_ai.provider.name).
+  # Model names lowercase (catalog lookup lowercases). Carried over from the
+  # retired litellm stack (stacks/litellm/litellm_config.yaml, 2026-12).
+  catalog.json: |
+    {
+      "providers": {
+        "custom": {
+          "models": {
+            "qwen4-35b-a3b-ud": {
+              "rates": { "input": "0.0459", "output": "1.3925", "cacheRead": "0.0062" },
+              "modalities": { "input": ["text", "image"], "output": ["text"] }
+            },
+            "qwen4-35b-a3b-gsq": {
+              "rates": { "input": "0.0459", "output": "1.3925", "cacheRead": "0.0062" },
+              "modalities": { "input": ["text", "image"], "output": ["text"] }
+            },
+            "qwen4-35b-a3b-gsq-iq3xxs-uncensored": {
+              "rates": { "input": "0.0459", "output": "1.3925", "cacheRead": "0.0062" },
+              "modalities": { "input": ["text", "image"], "output": ["text"] }
+            },
+            "muse-glimmer-1.5-30b-iq3xxs": {
+              "rates": { "input": "0.0459", "output": "1.3925", "cacheRead": "0.0062" },
+              "modalities": { "input": ["text", "image"], "output": ["text"] }
+            }
+          }
+        }
+      }
+    }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -160,6 +221,11 @@ spec:
         - name: config
           configMap:
             name: mcp-gateway-config
+            items:
+              - key: config.yaml
+                path: config.yaml
+              - key: catalog.json
+                path: costs/catalog.json
         - name: data
           persistentVolumeClaim:
             claimName: mcp-gateway-data
