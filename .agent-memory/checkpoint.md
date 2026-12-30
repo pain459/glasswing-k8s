@@ -1,28 +1,25 @@
-# Checkpoint - 2026-12-30 - glasswing-k8s observability + flux
+# Checkpoint - 2026-12-30 - glasswing-k8s observability + flux — COMPLETE
 
-## Current state
-- Repo pushed through `498b5e2`. kps 96.13.1 INSTALLED and healthy (Grafana :30110 auth OK, Prometheus :30111 scraping, Alertmanager :30112).
-- Grafana datasources registered: Prometheus, Loki, Alertmanager (verified via /api/datasources).
-- Grafana admin creds: SealedSecret `grafana-admin-credentials` in `monitoring` ns (sealed file committed at c44e472).
+## Final state (all verified)
+- **Flux GitOps LIVE**: kustomization `glasswing` Ready=True, applied e8db125+. Watches public repo manifests/ (1m poll / 5m reconcile). Push → cluster converges.
+- **Observability LIVE**: kps 96.13.1 (Grafana :30110 auth OK, Prometheus :30111, Alertmanager :30112) + Loki 7.8.0 + Promtail 6.17.1. Logs flowing from all namespaces (verified via Loki label API through Grafana proxy).
+- uptime-kuma: 302 on :30100. MetalLB gone. NodePort-only access at 192.168.68.62.
+- Repo pushed through e8db125.
 
-## Loki fixes applied (all committed)
-- loki-values.yaml: SingleBinary + filesystem + write/read/backend replicas 0 + test.enabled false + auth_enabled false + **commonConfig.replication_factor: 1** (chart default 3 broke ring health → "too many unhealthy instances in the ring")
-- Background shell sh_2c597c28c001jMqB14KINnMirN: helm upgrade loki with replication_factor fix — VERIFY after it completes
-- Promtail: tenant field NOT supported (CrashLoop with it); upgraded WITHOUT tenant at sh_2c595d534001m8xLXNXg1jjLnU — verify pod Running + pushing logs
+## Conventions established
+- `manifests/` = Flux-synced k8s manifests ONLY (k8s resources, SealedSecrets)
+- `helm/` = Helm values for bootstrap infra (NOT Flux-synced)
+- Namespace: `glasswing` for all app services; `monitoring`/`flux-system` for infra
+- Port registry: 30100 uptime-kuma, 30101+ next apps; 30110-30112 monitoring; 32160/32504 traefik
+- Grafana admin: SealedSecret `grafana-admin-credentials` (monitoring ns), sealed file committed
 
-## Verify checklist (next steps)
-1. loki-0 healthy + queries work: port-forward 3100, `curl -H ... /loki/api/v1/labels` (no org id needed now)
-2. promtail pod Running, no 401s, logs flowing into Loki
-3. Run `scripts/13-install-flux.sh` (FluxCD 2.10.2, public repo, watches manifests/)
-4. Commit any drift; update docs if needed
-5. Session closure: promote checkpoint to durable notes
-
-## Key facts
-- Port registry: 30100 uptime-kuma; 30110 Grafana, 30111 Prometheus, 30112 Alertmanager; traefik 32160/32504 (NodePort)
-- Namespaces: glasswing (apps), monitoring (obs), flux-system, kube-system
-- Access: NodePort-only at 192.168.68.62; MetalLB REMOVED
-- sudo: `echo 'W!n8@007' | sudo -S ...`
-- Loki chart 7.8.0 gotchas: needs test.enabled=false, zero scalable replicas, replication_factor=1 for single instance
+## Gotchas hit (durable)
+- Loki chart 7.8.0 SingleBinary needs: test.enabled=false, write/read/backend replicas=0, **commonConfig.replication_factor=1** (default 3 → "too many unhealthy instances in the ring"), auth_enabled=false for single-tenant
+- Promtail 6.17.1: clients have NO `tenant` field (CrashLoop)
+- Flux 2.10 CRD groups: `source.toolkit.fluxcd.io/v1`, `kustomize.toolkit.fluxcd.io/v1` (NOT toolflux.dev); Kustomization requires `spec.sourceRef` (path alone rejected)
+- Flux Kustomization build fails on non-k8s YAML in manifests/ ("missing Resource metadata") → keep helm values in helm/
+- helm install/upgrade: GitHub release-asset fetch times out intermittently → `helm pull -d /tmp` then install from local .tgz
+- `install` to /usr/local/bin needs root → script uses sudo fallback
 
 ## Resume here
-Check loki upgrade result → verify log ingestion end-to-end (Loki labels query via Grafana proxy) → run 13-install-flux.sh → verify Flux reconciles manifests/ → done.
+All three pillars done. Next: migrate remaining ~63 compose stacks (manifests/<service>/ in glasswing ns, NodePort 30101+), or session closure.

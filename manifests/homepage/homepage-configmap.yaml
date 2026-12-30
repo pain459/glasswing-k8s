@@ -1,0 +1,255 @@
+apiVersion: v1
+data:
+  bookmarks.yaml: |
+    ---
+    # For configuration options and examples, please see:
+    # https://gethomepage.dev/configs/bookmarks
+
+    - Developer:
+        - Github:
+            - abbr: GH
+              href: https://github.com/
+
+    - Social:
+        - Reddit:
+            - abbr: RE
+              href: https://reddit.com/
+
+    - Entertainment:
+        - YouTube:
+            - abbr: YT
+              href: https://youtube.com/
+  custom.css: |
+    /* Glasswing Homepage — Custom Dark Theme */
+
+    /* Root variables for consistent theming */
+    :root {
+      --glasswing-accent: #6366f1;
+      --glasswing-accent-hover: #818cf8;
+      --glasswing-bg-subtle: rgba(30, 30, 46, 0.6);
+      --glasswing-border: rgba(99, 102, 241, 0.15);
+      --glasswing-text-muted: #a1a1aa;
+    }
+
+    /* Service card hover effect */
+    .hover-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hover-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(99, 102, 241, 0.12);
+    }
+
+    /* Service card border accent */
+    .card {
+      border: 1px solid var(--glasswing-border) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Status indicator glow for healthy services */
+    .status-indicator--success {
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+    }
+
+    /* Status indicator glow for unhealthy services */
+    .status-indicator--error {
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+    }
+
+    /* Widget section styling */
+    .info-widget {
+      border: 1px solid var(--glasswing-border) !important;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Glances widget chart smoothing */
+    .glances-chart {
+      border-radius: 8px;
+    }
+
+    /* Search bar styling */
+    .search-input {
+      border: 1px solid var(--glasswing-border) !important;
+      background: var(--glasswing-bg-subtle) !important;
+      color: #e4e4e7 !important;
+    }
+
+    .search-input:focus {
+      border-color: var(--glasswing-accent) !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2) !important;
+    }
+
+    /* Group header styling */
+    .group-header {
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      color: var(--glasswing-text-muted);
+    }
+
+    /* Docker stats panel */
+    .docker-stats {
+      font-size: 0.8rem;
+    }
+
+    /* Weather widget temperature */
+    .weather-temp {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    /* Uptime Kuma widget */
+    .uptimekuma-widget {
+      border-radius: 6px;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.5);
+    }
+
+    /* Page load animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card, .info-widget {
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    /* Stagger animation for service cards */
+    .card:nth-child(1) { animation-delay: 0.02s; }
+    .card:nth-child(2) { animation-delay: 0.04s; }
+    .card:nth-child(3) { animation-delay: 0.06s; }
+    .card:nth-child(4) { animation-delay: 0.08s; }
+    .card:nth-child(5) { animation-delay: 0.10s; }
+    .card:nth-child(6) { animation-delay: 0.12s; }
+  custom.js: ""
+  docker.yaml: |
+    ---
+    # Monitor all Glasswing containers by label
+    - name: glasswing
+      label: com.glasswing.monitoring
+      showContainers: false
+  kubernetes.yaml: |
+    ---
+    # sample kubernetes config
+  proxmox.yaml: |
+    ---
+    # pve:
+    #   url: https://proxmox.host.or.ip:8006
+    #   token: username@pam!Token ID
+    #   secret: secret
+  services.yaml: |-
+    # Glasswing — Homepage services.yaml (Kubernetes edition)
+    # Base URL: 192.168.68.62 (NodePort access)
+    # Only services running ON Kubernetes. Add entries as stacks are migrated.
+    # Port registry: 30100+ app services, 30110-30112 monitoring, 32160/32504 traefik.
+
+    - Kubernetes Platform:
+        - Homepage:
+            icon: mdi-view-dashboard
+            href: http://192.168.68.62:30101
+            description: Operations Dashboard — this page
+        - Uptime Kuma:
+            icon: mdi-heart-pulse
+            href: http://192.168.68.62:30100
+            description: Availability Monitoring
+            siteMonitor: http://192.168.68.62:30100
+
+    - Observability:
+        - Grafana:
+            icon: mdi-chart-areas-quantile
+            href: http://192.168.68.62:30110
+            description: Dashboards, Logs (Loki), Alerts
+            siteMonitor: http://192.168.68.62:30110/login
+        - Prometheus:
+            icon: mdi-fire
+            href: http://192.168.68.62:30111
+            description: Metrics — 30d retention
+            siteMonitor: http://192.168.68.62:30111/-/healthy
+        - Alertmanager:
+            icon: mdi-bell-ring
+            href: http://192.168.68.62:30112
+            description: Alert Routing
+            siteMonitor: http://192.168.68.62:30112/-/healthy
+  settings.yaml: |
+    ---
+    # For configuration options and examples, please see:
+    # https://gethomepage.dev/configs/settings/
+
+    providers:
+      openweathermap: openweathermapapikey
+      weatherapi: weatherapiapikey
+
+    theme: dark
+
+    background: transparent
+
+    headerStyle: clean
+
+    layout:
+      Core Infrastructure:
+        style: column
+        columns: 2
+      AI Platform:
+        style: column
+        columns: 2
+      MCP Servers:
+        style: column
+        columns: 2
+      Developer Workbench:
+        style: column
+        columns: 3
+      Astronomy:
+        style: column
+        columns: 2
+      Research & Intelligence:
+        style: column
+        columns: 2
+      News Centre:
+        style: column
+        columns: 2
+      Entertainment:
+        style: column
+        columns: 2
+  widgets.yaml: |-
+    # Homepage info widgets (k8s edition)
+    # glances widget removed — glances container not running; Prometheus/Grafana cover telemetry.
+
+    - datetime:
+        format:
+          date: yyyy-MM-dd
+          time: HH:mm:ss
+
+    - openmeteo:
+        label: New Delhi
+        latitude: 28.6139
+        longitude: 77.209
+        timezone: Asia/Kolkata
+        units: metric
+        cache: 10
+
+    - search:
+        provider: duckduckgo
+        target: _blank
+kind: ConfigMap
+metadata:
+  name: homepage-config
+  namespace: glasswing

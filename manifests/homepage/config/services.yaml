@@ -1,0 +1,32 @@
+# Glasswing — Homepage services.yaml (Kubernetes edition)
+# Base URL: 192.168.68.62 (NodePort access)
+# Only services running ON Kubernetes. Add entries as stacks are migrated.
+# Port registry: 30100+ app services, 30110-30112 monitoring, 32160/32504 traefik.
+
+- Kubernetes Platform:
+    - Homepage:
+        icon: mdi-view-dashboard
+        href: http://192.168.68.62:30101
+        description: Operations Dashboard — this page
+    - Uptime Kuma:
+        icon: mdi-heart-pulse
+        href: http://192.168.68.62:30100
+        description: Availability Monitoring
+        siteMonitor: http://192.168.68.62:30100
+
+- Observability:
+    - Grafana:
+        icon: mdi-chart-areas-quantile
+        href: http://192.168.68.62:30110
+        description: Dashboards, Logs (Loki), Alerts
+        siteMonitor: http://192.168.68.62:30110/login
+    - Prometheus:
+        icon: mdi-fire
+        href: http://192.168.68.62:30111
+        description: Metrics — 30d retention
+        siteMonitor: http://192.168.68.62:30111/-/healthy
+    - Alertmanager:
+        icon: mdi-bell-ring
+        href: http://192.168.68.62:30112
+        description: Alert Routing
+        siteMonitor: http://192.168.68.62:30112/-/healthy
