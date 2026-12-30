@@ -30,3 +30,10 @@
         href: http://192.168.68.62:30112
         description: Alert Routing
         siteMonitor: http://192.168.68.62:30112/-/healthy
+
+- Media:
+    - Plex:
+        icon: /icons/plex.svg
+        href: http://192.168.68.62:30102
+        description: Movies, TV, Documentaries and Home Videos
+        siteMonitor: http://192.168.68.62:30102/identity

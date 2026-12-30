@@ -1,0 +1,109 @@
+# Plex Media Server — migrated from the glasswing compose stack.
+# Source: stacks/plex/compose.yaml (plexinc/pms-docker:public, host networking,
+# GPU transcode, /mnt/cold/media library, plex_config volume, 8g transcode tmpfs).
+#
+# K8s edition:
+#   - NodePort 30102 → 32400 (registry convention; old compose used host:32400)
+#   - GPU: nvidia.com/gpu resource limit (device plugin injects the RTX 4090;
+#     pms-docker detects /dev/nvidia* and enables NVENC when Plex Pass + setting on)
+#   - Media: hostPath /mnt/cold/media (read-only)
+#   - Config: StatefulSet volumeClaimTemplate (local-path, 10Gi) — persists the
+#     Plex machine identifier + library metadata across restarts
+#   - Transcode: memory-backed emptyDir at /transcode (mirrors compose tmpfs;
+#     counts against the container memory limit — limit sized accordingly)
+#   - ADVERTISE_IP omitted: LAN-only access via NodePort (old stack set it for
+#     remote port-forwarding, which NodePort replaces)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: plex
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: plex
+spec:
+  serviceName: plex
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: plex
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: plex
+    spec:
+      containers:
+        - name: plex
+          image: plexinc/pms-docker:public
+          ports:
+            - containerPort: 32400
+              name: pms
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+              readOnly: true
+            - name: transcode
+              mountPath: /transcode
+          # TCP probes: Plex takes minutes to initialize its DB on first run,
+          # and the web UI host-checks trip httpGet — socket probe is stable.
+          readinessProbe:
+            tcpSocket:
+              port: pms
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 20
+          livenessProbe:
+            tcpSocket:
+              port: pms
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 10
+          resources:
+            requests:
+              memory: 4Gi
+              cpu: 500m
+            limits:
+              # 8Gi transcode scratch (memory-backed) + Plex overhead
+              memory: 16Gi
+              nvidia.com/gpu: 1
+      volumes:
+        - name: media
+          hostPath:
+            path: /mnt/cold/media
+            type: Directory
+        - name: transcode
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Gi
+  volumeClaimTemplates:
+    - metadata:
+        name: config
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plex
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: plex
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: plex
+  ports:
+    - name: pms
+      port: 32400
+      targetPort: pms
+      nodePort: 30102
