@@ -154,3 +154,9 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 - GOTCHA: switching an EXISTING Deployment to Recreate requires `rollingUpdate: null` — live default (25%/25%) is Forbidden alongside Recreate; Flux dry-run stalled the whole apply until fixed. Direct kubectl apply unblocked; Flux then converged (drift detection saw live==desired → READY=True).
 - GOTCHA: Flux Ready-condition message can be STALE from a prior failed revision; check status.lastAppliedRevision + Progressing conditions instead.
 - Verified: schema migrated ("request log database schema is ready"), POST /api/logs/analytics/summary → 200 with real buckets (requests/tokens/TTFT/cache). Cost=0.0 (no modelCatalog for custom ninfer models — expected; add config.modelCatalog for $ display).
+
+## agentgateway HA: 2 replicas + shared PostgreSQL (3a6c016, Flux READY=True)
+- agentgateway-db StatefulSet (postgres:16-alpine, PVC 2Gi local-path, ClusterIP :5432, SealedSecret agentgateway-db-secrets key db-password). DB user/db = agentgateway.
+- config.database.url=postgres://agentgateway:$AGENTGATEWAY_DB_PASSWORD@agentgateway-db.glasswing.svc:5432/agentgateway?sslmode=disable (env injected; startup-only). Replaces SQLite (removed mcp-gateway-data PVC + Recreate strategy).
+- mcp-gateway Deployment: replicas=2, RollingUpdate maxSurge=1/maxUnavailable=0. Both pods Ready, shared analytics across both, cost catalog still active. Verified: 4 completions → analytics reqs=4 cost=1.35862e-05; MCP tools/list → 33 tools.
+- LIMITATION: single-node cluster; Postgres itself is 1 pod (DB SPOF). Gateway HA covers pod crash/rollout only; node HA needs 2nd node or CNPG replication (Option B, not chosen).
