@@ -1,9 +1,15 @@
-# FreshRSS — RSS feed aggregator (SQLite backend).
-# Port registry: 30121 -> 80. PVC for /config (SQLite DB + assets).
-# First run: open the UI -> installation wizard creates the admin account.
-# Feed catalogue: ConfigMap freshrss-feedlist mounts feedlist.opml at
-# /etc/config/feedlist.opml (same path the compose stack used).
-# CRON_MIN refreshes feeds every 15 minutes. Image tag pinned (matches compose).
+# FreshRSS — RSS feed aggregator (shared PostgreSQL backend).
+# Port registry: 30121 -> 80. PVC for /config (assets + FreshRSS config).
+# Database: shared CNPG tenant `freshrss` (manifests/postgres/freshrss.yaml,
+# SealedSecret freshrss-secrets). The LS image configures the DB via the web
+# wizard on first visit — enter:
+#   type: PostgreSQL   host: glasswing-postgres-rw.glasswing.svc   port: 5432
+#   database: freshrss   user: freshrss
+#   password: kubectl get secret freshrss-secrets -n glasswing \
+#             -o jsonpath='{.data.password}' | base64 -d
+# The wizard also creates the admin account. Feed catalogue: ConfigMap
+# freshrss-feedlist mounts feedlist.opml at /etc/config/feedlist.opml (same
+# path the compose stack used). Image tag pinned (matches compose).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -34,10 +40,10 @@ spec:
           env:
             - name: TZ
               value: "Asia/Kolkata"
+            # Refresh feeds every 15 minutes (DB type is chosen in the web
+            # wizard — PostgreSQL on the shared glasswing-postgres cluster)
             - name: CRON_MIN
               value: "0,15,30,45"
-            - name: DB_TYPE
-              value: "sqlite"
           volumeMounts:
             - { name: config, mountPath: /config }
             - name: feedlist
