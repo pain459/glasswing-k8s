@@ -62,9 +62,6 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30124 | sudokui | http://192.168.68.62:30124 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
-**hostNetwork (no NodePort):** adguard — DNS on `192.168.68.62:53` (tcp+udp),
-web UI on `http://192.168.68.62:3000`.
-
 **Next app port: 30125.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, open-notebook-mcp
 `:8000`, ninfer `:8080` (accessed via the gateway), dreaming (CronJob, no service).

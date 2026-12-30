@@ -167,9 +167,6 @@ data:
     4,19 4,17.82A2.18,2.18 0 0,1 6.18,15.64M4,4.44A15.56,15.56 0 0,1 19.56,20H16.73A12.73,12.73
     0 0,0 4,7.27V4.44M4,10.1A9.9,9.9 0 0,1 13.9,20H11.07A7.07,7.07 0 0,0 4,12.93V10.1Z"
     /></svg>
-  shield-home.svg: <svg xmlns="http://www.w3.org/2000/svg" id="mdi-shield-home" viewBox="0
-    0 24 24"><path fill="#e4e4e7" d="M11,13H13V16H16V11H18L12,6L6,11H8V16H11V13M12,1L21,5V11C21,16.55
-    17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1Z" /></svg>
   view-dashboard.svg: <svg xmlns="http://www.w3.org/2000/svg" id="mdi-view-dashboard"
     viewBox="0 0 24 24"><path fill="#e4e4e7" d="M13,3V9H21V3M13,21H21V11H13M3,21H11V15H3M3,13H11V3H3V13Z"
     /></svg>

@@ -19,13 +19,6 @@
         description: Availability Monitoring
         siteMonitor: http://192.168.68.62:30100
 
-- Network:
-    - AdGuard Home:
-        icon: /icons/shield-home.svg
-        href: http://192.168.68.62:3000
-        description: DNS + Ad/Tracker Blocking (DNS on :53)
-        siteMonitor: http://192.168.68.62:3000
-
 - Observability:
     - Grafana:
         icon: /icons/chart-line.svg
