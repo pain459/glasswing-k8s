@@ -160,3 +160,13 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 - config.database.url=postgres://agentgateway:$AGENTGATEWAY_DB_PASSWORD@agentgateway-db.glasswing.svc:5432/agentgateway?sslmode=disable (env injected; startup-only). Replaces SQLite (removed mcp-gateway-data PVC + Recreate strategy).
 - mcp-gateway Deployment: replicas=2, RollingUpdate maxSurge=1/maxUnavailable=0. Both pods Ready, shared analytics across both, cost catalog still active. Verified: 4 completions → analytics reqs=4 cost=1.35862e-05; MCP tools/list → 33 tools.
 - LIMITATION: single-node cluster; Postgres itself is 1 pod (DB SPOF). Gateway HA covers pod crash/rollout only; node HA needs 2nd node or CNPG replication (Option B, not chosen).
+
+## Shared PostgreSQL via CloudNativePG (fcbe1e7, Flux READY=True)
+- Operator: CNPG 1.31.0 / chart 0.30.0 in cnpg-system (scripts/15-install-cnpg.sh, helm/cnpg/values.yaml); PodMonitors cnpg-operator + cnpg-instances in monitoring (single Grafana dashboard rule kept).
+- Cluster glasswing-postgres (manifests/postgres/cluster.yaml): 2 instances, ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie (pgvector/pgaudit), 10Gi local-path PVC each, max_connections=200, synchronous {method:any, number:1, dataDurability:preferred}, affinity preferred (co-locate on single node); set required after 2nd node. Services -rw/-ro/-r (ClusterIP :5432).
+- Tenant #1 agentgateway: DatabaseRole + Database CRDs, SealedSecret agentgateway-db-secrets (kubernetes.io/basic-auth, cnpg.io/reload=true, keys username/password/db-password); gateway config.database.url → glasswing-postgres-rw (startup-only → kubectl rollout restart deploy/mcp-gateway).
+- Superuser SealedSecret glasswing-postgres-superuser (basic-auth). CronJob postgres-backup daily 03:15 UTC pg_dump -Fc all DBs → PVC postgres-backups 5Gi, 7-day retention.
+- scripts/add-postgres-tenant.sh <db> [role] = one-command tenant onboarding (SealedSecret + DatabaseRole + Database).
+- Verified: 2/2 healthy, pg_stat_replication streaming/quorum/caught_up, DatabaseRole+Database applied=true, analytics 200 with electricity cost, MCP 33 tools, manual backup dumps for app/postgres/agentgateway, primary pod deletion → failover to -2 in ~25s with gateway UI 200 + analytics intact.
+- Gotchas: Secret.type immutable (delete cluster secret before re-sealing as basic-auth); CNPG doesn't auto-create explicitly named superuserSecret; local-path no volume expansion; no S3/VolumeSnapshotClass so pg_dump CronJob instead of ScheduledBackup.
+- Orphaned PVCs left untouched (no storage deleted without asking): data-agentgateway-db-0 (2Gi, retired STS), mcp-gateway-data (1Gi, retired SQLite).
