@@ -66,10 +66,10 @@ data:
             custom:
               formats:
                 - type: completions
-            params:
-              baseUrl: "http://ninfer.glasswing.svc:8080/v1"
-              model: qwen4-35b-a3b-gsq-iq3xxs-uncensored
-              apiKey: "$NINFER_API_KEY"
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: qwen4-35b-a3b-gsq-iq3xxs-uncensored
+            apiKey: "$NINFER_API_KEY"
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
     ui: {}
