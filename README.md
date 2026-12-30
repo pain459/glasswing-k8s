@@ -62,7 +62,8 @@ Only one model is resident at a time. See `docs/ninfer-model-switch.md`.
 ## Shared PostgreSQL (CloudNativePG)
 
 One shared Postgres cluster serves all Glasswing tenants (currently `agentgateway`
-request logs/analytics). Operator installed by `scripts/15-install-cnpg.sh`
+request logs/analytics). **Going forward, any system needing PostgreSQL uses this
+cluster — no per-stack Postgres deployments.** Operator installed by `scripts/15-install-cnpg.sh`
 (Helm chart `cnpg/cloudnative-pg` 0.30.0 in `cnpg-system`); cluster and tenants
 are Flux-managed under `manifests/postgres/`.
 
