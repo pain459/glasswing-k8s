@@ -130,15 +130,9 @@ t = re.sub(r"image: ghcr\.io/iamwavecut/ninfer-all:\S+", f"image: {image}", t)
 p.write_text(t)
 PYEOF
 
-  echo "[4/6] Patching gateway llm.models (${cur:-?} -> $model)..."
-  if [[ -n "$cur" ]]; then
-    python3 - "$cur" "$model" <<'PYEOF'
-import sys, pathlib
-old, new = sys.argv[1], sys.argv[2]
-p = pathlib.Path("manifests/mcp-gateway/mcp-gateway.yaml")
-p.write_text(p.read_text().replace(old, new))
-PYEOF
-  fi
+  echo "[4/6] Gateway llm.models: all models pre-registered (no patch needed; resident = ninfer backend)."
+  # When all 4 models are registered in the gateway, switching only changes the
+  # ninfer backend (ConfigMap/image/cache). The gateway keeps the full model list.
 
   echo "[5/6] Committing + pushing..."
   git -C "$ROOT" add manifests/ninfer manifests/mcp-gateway

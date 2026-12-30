@@ -53,12 +53,12 @@ data:
         - name: open-notebook
           mcp:
             host: http://open-notebook-mcp.glasswing.svc:8000/mcp
-    # TOP-LEVEL llm section: unified OpenAI-compatible API for the resident
-    # NInfer model (same UI gating rule — the UI shows "LLM > Models" only
-    # with this section). The gateway injects the real NINFER_API_KEY (env,
-    # from ninfer-secrets); clients may send any bearer. Switching the
-    # resident model = update `name` here + the ninfer ConfigMap together
-    # (scripts/switch-model.sh does both).
+    # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
+    # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
+    # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer
+    # ConfigMap/image/cache and restarts the pod). All 4 are registered here so
+    # clients can select/switch by name; requests for a non-resident model will
+    # fail at the backend until that model is made resident.
     llm:
       models:
         - name: qwen4-35b-a3b-gsq-iq3xxs-uncensored
@@ -69,6 +69,33 @@ data:
           params:
             baseUrl: "http://ninfer.glasswing.svc:8080/v1"
             model: qwen4-35b-a3b-gsq-iq3xxs-uncensored
+            apiKey: "$NINFER_API_KEY"
+        - name: qwen4-35b-a3b-gsq
+          provider:
+            custom:
+              formats:
+                - type: completions
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: qwen4-35b-a3b-gsq
+            apiKey: "$NINFER_API_KEY"
+        - name: qwen4-35b-a3b-ud
+          provider:
+            custom:
+              formats:
+                - type: completions
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: qwen4-35b-a3b-ud
+            apiKey: "$NINFER_API_KEY"
+        - name: muse-glimmer-1.5-30b-iq3xxs
+          provider:
+            custom:
+              formats:
+                - type: completions
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: muse-glimmer-1.5-30b-iq3xxs
             apiKey: "$NINFER_API_KEY"
     # Serve the UI (Gateway Overview, Tool Playground, config editor) on the
     # gateway port at /ui. Config is GitOps-managed; UI saves are best-effort.
