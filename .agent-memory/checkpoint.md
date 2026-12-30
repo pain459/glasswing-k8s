@@ -68,5 +68,18 @@
 - Claim paths: (a) Plex desktop app "Open Plex..." → GDM discovers → claim; (b) incognito web window → /web → sign in plex.tv → claim wizard.
 - After claim: name server, add libraries (/media/movies, /media/tv, /media/documentaries, /media/home-videos), enable HW transcode (Settings → Transcoder, needs Plex Pass; GPU already allocated).
 
+## Open Notebook onboarded (DONE — 4b7b1b7, Flux-applied)
+- FRESH START (user: old stack not working, data not needed; old volumes glasswing-notebook-data/-surreal-data left on host as backup).
+- surrealdb StatefulSet (v2, rocksdb, runAsUser 0, SURREAL_EXPERIMENTAL_GRAPHQL=true, UPGRADE_FROM_3X=true) + Service ClusterIP :8000. Namespace/DATABASE = glasswing/open_notebook.
+- open-notebook Deployment (lfnovo/open_notebook:v1-latest, strategy Recreate, PVC notebook-data 5Gi local-path). SURREAL_URL=ws://surrealdb:8000.
+- Web UI :30103 → 8502 (verified 307→200 follow). API 5055 cluster-internal (Service port 5055 also got nodePort 32435 — harmless). open-notebook-mcp future: http://open-notebook:5055.
+- SealedSecret open-notebook-secrets (surreal-password, open-notebook-encryption-key, open-notebook-password) — generated fresh, sealed via kubeseal, committed. UI password shown to user in chat.
+- Verified: DB migrations v28, API ready, worker running, frontend Next.js on 8502, homepage entry + notebook.svg icon 200.
+- GOTCHA: compose `user: root` → k8s `securityContext.runAsUser: 0` (pod spec has no `user` field; strict decoding error).
+- Homepage: Open Notebook in "Research" group, :30103.
+
+## Port registry (current)
+30100 uptime-kuma · 30101 homepage · 30102 plex (hostNetwork 32400) · 30103 open-notebook · 30110-30112 monitoring · 32160/32504 traefik · NEXT: 30104+
+
 ## Resume here
-Plex running (hostNetwork, claimable). User claims via desktop app or incognito web. Next: migrate more compose stacks (NodePort 30103+) or session closure. NOTE: hostNetwork services bind node ports directly — watch for port conflicts (32400 now used by plex on the node).
+Open Notebook done (user logs in with generated password). Next: migrate more compose stacks (manifests/<service>/ glasswing ns, NodePort 30104+, homepage entry icon /icons/<mdi>.svg → gen-homepage-icons.sh). Candidates: vikunja, kavita, searxng, vaultwarden, AI stack. Or session closure.
