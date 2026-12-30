@@ -123,22 +123,20 @@ data:
     overlap_policy: skip
 
     steps:
-      - id: trigger
+      # SINGLE self-contained step: Dagu steps start concurrently and run under
+      # bash -e, so cross-step state (/tmp handoffs) races — keep trigger+wait+logs
+      # in one step. `|| true` guards keep -e from killing on transient errors.
+      - id: dream
         run: |
           JOB="dreaming-$(date +%s)"
           sed "s/__JOB_NAME__/${JOB}/" /dags/dreaming-job.tpl | kubectl create -f -
-          echo "$JOB" > /tmp/dream-job-name
           echo "Triggered job: $JOB"
-        timeout_sec: 60
-      - id: wait
-        run: |
-          JOB=$(cat /tmp/dream-job-name)
           deadline=$(($(date +%s) + 5400))
           while [ "$(date +%s)" -lt "$deadline" ]; do
             # NOTE: a completed Job carries TWO conditions ([0]=SuccessCriteriaMet,
             # [1]=Complete) — filter by type, never index position.
-            cond_c=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null)
-            cond_f=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}' 2>/dev/null)
+            cond_c=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' 2>/dev/null || true)
+            cond_f=$(kubectl get job "$JOB" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}' 2>/dev/null || true)
             if [ "$cond_c" = "True" ]; then
               kubectl logs "job/$JOB" --tail=100 || true
               echo "Job $JOB completed"
