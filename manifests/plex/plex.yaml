@@ -80,7 +80,6 @@ spec:
             limits:
               # 8Gi transcode scratch (memory-backed) + Plex overhead
               memory: 16Gi
-              nvidia.com/gpu: 1
       volumes:
         - name: media
           hostPath:
