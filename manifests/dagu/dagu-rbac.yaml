@@ -1,6 +1,6 @@
-# Dagu RBAC — the scheduler triggers k8s Jobs (dreaming migration: Dagu DAG
-# runs `kubectl create job --from=cronjob/dreaming`). Least privilege: jobs
-# lifecycle + pod/log reads, scoped to the glasswing namespace. The kubectl
+# Dagu RBAC — the scheduler triggers k8s Jobs (dreaming: the DAG renders the Job
+# template from the dagu-dags ConfigMap and `kubectl create`s it). Least privilege:
+# jobs lifecycle + pod/log reads, scoped to the glasswing namespace. The kubectl
 # binary is hostPath-mounted into the dagu pod (single node); in-cluster
 # SA config (KUBERNETES_SERVICE_HOST + token) authenticates it.
 apiVersion: v1
@@ -22,9 +22,6 @@ rules:
   - apiGroups: ["batch"]
     resources: ["jobs"]
     verbs: ["create", "get", "list", "watch", "delete"]
-  - apiGroups: ["batch"]
-    resources: ["cronjobs"]
-    verbs: ["get"]          # `kubectl create job --from=cronjob/<name>` reads it
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list"]

@@ -6,7 +6,8 @@
 # Auth: basic mode — username admin, password from dagu-auth-secrets (mounted file).
 # PVC: run history, logs, settings under /var/lib/dagu. DAGs mounted read-only at /dags.
 # RBAC: dagu-sa (dagu-rbac.yaml) — DAGs trigger k8s Jobs via the hostPath-mounted
-# kubectl binary (dreaming: Dagu DAG -> kubectl create job --from=cronjob/dreaming).
+# kubectl binary (dreaming: the DAG renders the Job template from the dagu-dags
+# ConfigMap and creates it; the CronJob was removed — Dagu is the sole scheduler).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
