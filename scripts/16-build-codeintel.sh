@@ -7,8 +7,8 @@
 # straight into the k8s.io namespace via a rootful buildkitd. Images land where
 # kubelet reads them — no docker store, no ctr import handoff.
 #
-# Builds 5 app images from the codeintel-mcp repo (mcp, controlplane, executor,
-# tsworker, job-exporter) and pulls the 2 upstream images (zoekt, mc).
+# Builds 6 app images from the codeintel-mcp repo (mcp, controlplane, executor,
+# tsworker, s3sync, job-exporter) and pulls the 1 upstream image (zoekt).
 # Idempotent: skips images already present in containerd unless --force.
 #
 # Root: containerd.sock + buildkitd.sock are root-owned. Run `sudo -v` first
@@ -68,11 +68,11 @@ SERVICES=(
   "services/controlplane|codeintel-controlplane"
   "services/executor|codeintel-executor"
   "services/tsworker|codeintel-tsworker"
+  "services/s3sync|codeintel-s3sync"
   "observability/job-exporter|codeintel-job-exporter"
 )
 UPSTREAM=(
   "ghcr.io/sourcegraph/zoekt:latest"
-  "minio/mc:latest"
 )
 
 for entry in "${SERVICES[@]}"; do

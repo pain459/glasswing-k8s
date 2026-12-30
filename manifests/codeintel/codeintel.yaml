@@ -375,8 +375,8 @@ spec:
               value: "codeintel-tsworker:latest"
             - name: ZOEKT_IMAGE
               value: "ghcr.io/sourcegraph/zoekt:latest"
-            - name: MC_IMAGE
-              value: "minio/mc:latest"
+            - name: S3SYNC_IMAGE
+              value: "codeintel-s3sync:latest"
             - name: ZOEKT_STATEFULSET
               value: "codeintel-zoekt"
             - name: ZOEKT_FILE_LIMIT
@@ -604,17 +604,13 @@ spec:
     spec:
       initContainers:
         - name: shard-sync
-          image: minio/mc:latest
+          image: codeintel-s3sync:latest
           imagePullPolicy: IfNotPresent
-          command: ["/bin/sh", "-c"]
-          args:
-            - |
-              set -eu
-              mc alias set s3 http://minio.glasswing.svc:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
-              mc mb s3/codeintel-shards --ignore-existing
-              mc mirror s3/codeintel-shards /data/index
-              echo "shard-sync done"
+          command: ["python", "/app/s3sync.py"]
+          args: ["download", "codeintel-shards", "/data/index"]
           env:
+            - name: S3_ENDPOINT
+              value: "http://minio.glasswing.svc:9000"
             - name: MINIO_ROOT_USER
               valueFrom:
                 secretKeyRef:
