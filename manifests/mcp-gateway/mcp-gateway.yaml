@@ -13,7 +13,9 @@
 # TARGETS: only WORKING stacks are registered (add more as they migrate).
 # Currently: open-notebook (via the open-notebook-mcp bridge, stateless HTTP,
 # /mcp path; the bridge auths upstream to the notebook API; inbound needs none)
-# + codeintel (codeintel-mcp k8s port, stateless streamable HTTP at /mcp).
+# + codeintel (codeintel-mcp k8s port, stateless streamable HTTP at /mcp)
+# + browser (Playwright MCP standalone HTTP at /mcp; --caps=vision for the
+# vision-enabled resident model; ClusterIP, gateway-only).
 #
 # - Standalone mode (flat config) instead of the k8s controller: no Gateway API
 #   CRDs needed, config lives in a ConfigMap → GitOps-managed like everything
@@ -78,6 +80,9 @@ data:
         - name: codeintel
           mcp:
             host: http://codeintel-mcp.glasswing.svc:8000/mcp
+        - name: browser
+          mcp:
+            host: http://browser-mcp.glasswing.svc:8931/mcp
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer

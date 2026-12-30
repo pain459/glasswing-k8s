@@ -1,0 +1,88 @@
+# Playwright MCP — browser automation for vision-capable agents.
+# Microsoft's @playwright/mcp (standalone HTTP transport): accessibility-tree
+# automation + --caps=vision (coordinate-based mouse tools + screenshots, for the
+# vision-enabled resident model). Consumed ONLY via the mcp gateway (target
+# `browser` -> http://browser-mcp.glasswing.svc:8931/mcp) — ClusterIP, no UI,
+# no NodePort. State: --isolated (in-memory profile, no PVC). Official image
+# (mcr.microsoft.com/playwright/mcp; headless chromium only — fits k8s).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: browser-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: browser-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: browser-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: browser-mcp
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: browser-mcp
+          image: mcr.microsoft.com/playwright/mcp:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - --headless
+            - --browser
+            - chromium
+            - --no-sandbox          # container runtime; chromium sandbox off
+            - --port
+            - "8931"
+            - --host
+            - 0.0.0.0
+            - --caps=vision         # coordinate mouse tools + screenshot workflow (vision model)
+            - --isolated            # in-memory profile (stateless pod, no PVC)
+            - --shared-browser-context  # one browser context across HTTP clients
+          env:
+            # DNS-rebinding host check: the gateway connects with the Service
+            # Host header; LAN-only + no auth (consistent with other stacks) ->
+            # allow all hosts.
+            - name: PLAYWRIGHT_MCP_ALLOWED_HOSTS
+              value: "*"
+          ports:
+            - containerPort: 8931
+              name: mcp
+          # chromium needs a writable /dev/shm (default 64Mi crashes heavy pages)
+          volumeMounts:
+            - name: dev-shm
+              mountPath: /dev/shm
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 512Mi, cpu: 250m }
+            limits: { memory: 2Gi, cpu: 2 }
+          readinessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+      volumes:
+        - name: dev-shm
+          emptyDir: { medium: Memory, sizeLimit: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: browser-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: browser-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: browser-mcp
+  ports:
+    - name: mcp
+      port: 8931
+      targetPort: mcp

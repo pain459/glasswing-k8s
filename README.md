@@ -46,6 +46,9 @@ Every service is a NodePort service in the `glasswing` namespace:
 Port registry: `30100+` for app services; `30110-30112` reserved for monitoring.
 No DNS, no ingress required — kube-proxy serves NodePorts on the node IP directly.
 
+Gateway-only MCP stacks (ClusterIP, no UI/NodePort): `browser-mcp` (Playwright MCP,
+:8931, target `browser` — vision-capable browser automation via the gateway).
+
 ## Update flow (GitOps)
 
 1. Edit `manifests/<service>/<service>.yaml` (image tag, env, resources)
