@@ -100,8 +100,12 @@
 - AGENTS.md (~/.config/opencode/AGENTS.md): RESTORED the backup (AGENTS.md.bak = codeintel-mcp + Open Notebook protocol, 40KB, richer than the native-tools version) + adapted header: Glasswing MCP Gateway single endpoint :30105/mcp (opencode server name `glasswing`), Open Notebook registered (33 tools), codeintel PENDING (:8081 dead; joins as gateway target when migrated). Safety copies: AGENTS.md.pre-mcp-restore.bak (native-tools version), AGENTS.md.bak (original backup).
 - opencode.json: mcp section = single remote server glasswing → http://192.168.68.62:30105/mcp (replaces the 5 dead compose endpoints: codeintel :8081, open-notebook :8001, rea :8003, seq-thinking :8004, searxng :8005). Backup: opencode.json.bak-pre-gateway-20261230.
 - Old per-server endpoints all dead (compose stacks down). New pattern: client → ONE gateway; servers join as gateway targets, never as client entries.
-- NOTE: opencode picks up the mcp config on RESTART/new session — current session has no glasswing tools yet.
-- codeintel-mcp source: /home/ravik/src_git/codeintel-mcp (Postgres tree-sitter index + Zoekt) — migrate + register as gateway target when wanted.
+- NOTE: opencode hot-loaded the mcp config — glasswing tools (33) LIVE in-session (tools.glasswing.*, list_notebooks verified).
+
+## Gateway UI visibility fix (badc0db) + codeintel decision
+- "Why can't I see open-notebook in the gateway UI?" → UI navigation gates on a TOP-LEVEL `mcp:` section; without it the nav shows "Get started" instead of "MCP > Servers". Targets under routes[].backends[] served traffic fine but were UI-invisible. FIX: restructured to canonical top-level form (mcp.{failureMode,server,targets}) — hot reload, 33 tools retained. User: refresh UI → MCP > Servers lists open-notebook.
+- Code Map (note:ouqaj9d1i7zfucp77r1n) + Gotcha (note:vhtefxe890y7nba5xk3q) notes updated in place.
+- DECISION (user): codeintel-mcp runs on kubernetes ONLY — "think about a different way" (redesign discussion pending; source /home/ravik/src_git/codeintel-mcp). For now codeintel NOT required — AGENTS.md marks it PENDING (native grep/read fallback).
 
 ## Resume here
-MCP Gateway live (open-notebook, 33 tools); AGENTS.md restored+adapted; opencode wired to gateway (restart needed). Next candidates: migrate codeintel-mcp (→ gateway target), sequential-thinking-mcp/rea-mcp/steel-mcp/searxng-mcp/serena stacks (→ gateway targets + NodePorts), or other compose stacks; or session closure.
+Gateway UI-visible (top-level mcp section, badc0db, Flux-applied); open-notebook target 33 tools. codeintel: k8s-only redesign pending (user wants a different approach; not required now). Next: app stacks (vikunja, kavita...) at NodePort 30106+, or codeintel redesign discussion, or session closure.
