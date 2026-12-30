@@ -102,7 +102,17 @@ systemctl enable metallb-ip.service
 systemctl start metallb-ip.service
 ok "MetalLB IPs added to enp6s0 (persistent via systemd)"
 
-# ── 6. Verify ───────────────────────────────────────────────────────────────
+# ── 6. Add DNS entry for Traefik ingress ────────────────────────────────────
+# Add uptime.glasswing.local to /etc/hosts so the server can resolve it
+if ! grep -q "uptime.glasswing.local" /etc/hosts; then
+  info "Adding DNS entry for uptime.glasswing.local..."
+  echo "${TRAEFIK_IP:-192.168.68.240} uptime.glasswing.local" >> /etc/hosts
+  ok "DNS entry added"
+else
+  ok "DNS entry already exists"
+fi
+
+# ── 7. Verify ───────────────────────────────────────────────────────────────
 kubectl get pods -n metallb-system
 kubectl get ipaddresspool -n metallb-system
 TRAEFIK_IP="$(kubectl get svc traefik -n kube-system -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo 'pending')"
