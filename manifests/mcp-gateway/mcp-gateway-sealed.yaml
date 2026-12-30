@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: mcp-gateway-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    session-key: AgBbJZ65A4J6tKptMwy77W8fjAvkek6+yyqoQnWmvXK0ydwVyqyYnV3XA1cNqMeC5IKY72wXG5vMhMCYfQLaVMdDo+P3EOiskOgn+w13o2GDr1RrZSK11WvFk0d6d8De9Ad6f9SRU1I0xGSF1urHpmFipYW1de4s9W7zYd79R7dUxN0L/n7jdZNR+w6A/ckOtOKOPaRaf5cYjacj3mpAg42b8ZA+wd3UZUt9YK2FZI8/iNbLH8c7NMOxW+uze+62rCsuCv65AnEkfSUkbRe9qjhJXi75pUVWQwr4yZthjaZv4yzw9wIWKCkMp74Ihwv6o09+PaLcXcIWLAZmReHPuukYNTADHz585I88NUpMqgCcOKYNYsCiUNsHvxz969bxpsbsZfzRYpkzIql1lirFUUZUOYTO33pkLqnv0y3SeWBbJBFKdwjR4w2Yjlm7vInMFgle3IY3eom1XfeLrwaB/wMR4oDvYW2Z+3uSUuxiEZXRTAqv0Cv2gRz6slWynS26uW6dvLRoTP3f4RJyj/9tge0JesCCgrER8LqD13NMe2bTYRPp/zFWYJwtxwpUEJEgEqbadrSZL20CT4EVuBs2ZT4UNmNNBfcJ/atZp+8SWswGok6j9ror5xv+LbXZwVsXoYfDoLZzjanxgrUEyre2tkS9hbeaMKZo7mFUp+3muOc2knXRKGxo0KO6AnbXRlf8atL81aHQrONEw4bRjgkFA8blkvanC7r61mmWMSxGDexaV9Fy86V1Jvwhk8dwuCg9scRoM/Y9TauoQVdB17vFLWrm
+  template:
+    metadata:
+      name: mcp-gateway-secrets
+      namespace: glasswing

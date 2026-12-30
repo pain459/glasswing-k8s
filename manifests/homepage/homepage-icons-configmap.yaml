@@ -1,5 +1,9 @@
 apiVersion: v1
 data:
+  api.svg: <svg xmlns="http://www.w3.org/2000/svg" id="mdi-api" viewBox="0 0 24 24"><path
+    fill="#e4e4e7" d="M7 7H5A2 2 0 0 0 3 9V17H5V13H7V17H9V9A2 2 0 0 0 7 7M7 11H5V9H7M14
+    7H10V17H12V13H14A2 2 0 0 0 16 11V9A2 2 0 0 0 14 7M14 11H12V9H14M20 9V15H21V17H17V15H18V9H17V7H21V9Z"
+    /></svg>
   bell-ring.svg: <svg xmlns="http://www.w3.org/2000/svg" id="mdi-bell-ring" viewBox="0
     0 24 24"><path fill="#e4e4e7" d="M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19
     10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9

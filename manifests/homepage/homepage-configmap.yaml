@@ -190,6 +190,13 @@ data:
             href: http://192.168.68.62:30103
             description: Research Notebook — Sources, Notes and Podcasts
             siteMonitor: http://192.168.68.62:30103
+
+    - Agents:
+        - MCP Gateway:
+            icon: /icons/api.svg
+            href: http://192.168.68.62:30105
+            description: Unified MCP Endpoint — All Tool Servers (UI + Playground at /ui)
+            siteMonitor: http://192.168.68.62:30105/ui
   settings.yaml: |-
     ---
     # Homepage settings — Kubernetes edition.
