@@ -27,7 +27,7 @@ See `scripts/README.md` for details, individual steps, and cluster config.
 | Orchestration | kubeadm v1.37.4, single node `pathfinder`, Calico CNI |
 | Service access | **NodePort** — `http://192.168.68.62:<port>` from anywhere on the LAN |
 | Namespaces | `glasswing` (all app services), `monitoring`, infra in `kube-system`/`flux-system` |
-| Secrets | Sealed Secrets (kubeseal → committed sealed YAML) |
+| Secrets | Sealed Secrets (kubeseal → committed sealed YAML) — see `docs/secrets.md` for retrieval/rotation |
 | Metrics/dashboards | kube-prometheus-stack (Grafana :30110, Prometheus :30111, Alertmanager :30112) |
 | Logs | Loki + Promtail — query LogQL in Grafana (Explore → Loki) |
 | Updates | **FluxCD GitOps** — push manifest changes to git; cluster converges automatically |
