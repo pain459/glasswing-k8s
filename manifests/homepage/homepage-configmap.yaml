@@ -284,6 +284,11 @@ data:
             href: http://192.168.68.62:30120
             description: Web SQL Client — shared Postgres and other databases
             siteMonitor: http://192.168.68.62:30120
+        - Dagu:
+            icon: /icons/calendar-clock.svg
+            href: http://192.168.68.62:30125
+            description: Workflow Scheduler — DAG Jobs (basic auth)
+            siteMonitor: http://192.168.68.62:30125/health
   settings.yaml: |-
     ---
     # Homepage settings — Kubernetes edition.
