@@ -21,5 +21,13 @@
 - helm install/upgrade: GitHub release-asset fetch times out intermittently → `helm pull -d /tmp` then install from local .tgz
 - `install` to /usr/local/bin needs root → script uses sudo fallback
 
+## Homepage dashboard (DONE, e8689d5 → 86f40d9)
+- gethomepage v2.9.1, glasswing ns, NodePort 30101. Verified 200, all service links render.
+- services.yaml TRIMMED to k8s-only (the port registry the user wanted): Homepage :30101, Uptime Kuma :30100, Grafana :30110, Prometheus :30111, Alertmanager :30112.
+- Config source: helm/homepage/config/ (NOT manifests/ — Flux applies manifests/ as k8s manifests; config/*.yaml broke it with "missing Resource metadata").
+- Flow: edit helm/homepage/config/*.yaml → scripts/gen-homepage-configmap.sh → commit → Flux syncs the generated manifests/homepage/homepage-configmap.yaml.
+- Gotchas fixed: (1) /app/config/logs needs writable emptyDir overlay (ConfigMap mount is ro); (2) tcpSocket probes (httpGet trips homepage host validation); (3) HOMEPAGE_ALLOWED_HOSTS must include LAN host:port.
+- docker.sock mounted ro for container-health widget; homepage runs as root.
+
 ## Resume here
-All three pillars done. Next: migrate remaining ~63 compose stacks (manifests/<service>/ in glasswing ns, NodePort 30101+), or session closure.
+All pillars + homepage done, Flux reconciles cleanly. Next: migrate remaining compose stacks (manifests/<service>/ in glasswing ns, NodePort 30102+), each added to helm/homepage/config/services.yaml. Or session closure.

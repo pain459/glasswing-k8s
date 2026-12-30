@@ -40,6 +40,11 @@ spec:
             # writable emptyDir on top of the read-only ConfigMap mount.
             - name: logs
               mountPath: /app/config/logs
+            # Local icons (served at /icons/*) — homepage's mdi-* CDN fetch
+            # happens in the browser, so local files are the offline-safe path.
+            - name: icons
+              mountPath: /app/public/icons
+              readOnly: true
             - name: docker-sock
               mountPath: /var/run/docker.sock
               readOnly: true
@@ -72,6 +77,9 @@ spec:
             name: homepage-config
         - name: logs
           emptyDir: {}
+        - name: icons
+          configMap:
+            name: homepage-icons
         - name: docker-sock
           hostPath:
             path: /var/run/docker.sock

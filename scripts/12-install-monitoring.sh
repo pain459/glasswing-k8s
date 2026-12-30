@@ -75,6 +75,7 @@ else
     --set alertmanager.service.type=NodePort \
     --set alertmanager.service.nodePort="$ALERTMANAGER_NODEPORT" \
     --set alertmanager.alertmanagerSpec.storage.volumeClaimTemplate.spec.storageClassName=local-path \
+    --set alertmanager.alertmanagerSpec.storage.volumeClaimTemplate.spec.resources.requests.storage=1Gi \
     --wait --timeout 10m
   ok "kube-prometheus-stack installed"
 fi

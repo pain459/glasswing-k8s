@@ -1,24 +1,11 @@
 apiVersion: v1
 data:
-  bookmarks.yaml: |
+  bookmarks.yaml: |-
     ---
-    # For configuration options and examples, please see:
+    # Bookmarks — homepage v2 requires this file to exist (seeds a skeleton on
+    # first run, which fails on a read-only ConfigMap mount). Keep it present but
+    # empty; add bookmark groups below if ever wanted.
     # https://gethomepage.dev/configs/bookmarks
-
-    - Developer:
-        - Github:
-            - abbr: GH
-              href: https://github.com/
-
-    - Social:
-        - Reddit:
-            - abbr: RE
-              href: https://reddit.com/
-
-    - Entertainment:
-        - YouTube:
-            - abbr: YT
-              href: https://youtube.com/
   custom.css: |
     /* Glasswing Homepage — Custom Dark Theme */
 
@@ -141,21 +128,21 @@ data:
     .card:nth-child(5) { animation-delay: 0.10s; }
     .card:nth-child(6) { animation-delay: 0.12s; }
   custom.js: ""
-  docker.yaml: |
+  docker.yaml: |-
     ---
-    # Monitor all Glasswing containers by label
-    - name: glasswing
-      label: com.glasswing.monitoring
-      showContainers: false
-  kubernetes.yaml: |
+    # Docker widget config — homepage v2 requires this file to exist.
+    # docker.sock is mounted read-only; add widget entries here if wanted.
+    # https://gethomepage.dev/configs/docker/
+  kubernetes.yaml: |-
     ---
-    # sample kubernetes config
-  proxmox.yaml: |
+    # Kubernetes widget config — homepage v2 requires this file to exist.
+    # Add cluster entries here if wanted.
+    # https://gethomepage.dev/widgets/kubernetes/
+  proxmox.yaml: |-
     ---
-    # pve:
-    #   url: https://proxmox.host.or.ip:8006
-    #   token: username@pam!Token ID
-    #   secret: secret
+    # Proxmox widget config — homepage v2 requires this file to exist.
+    # Add pve entries here if wanted.
+    # https://gethomepage.dev/widgets/proxmox/
   services.yaml: |-
     # Glasswing — Homepage services.yaml (Kubernetes edition)
     # Base URL: 192.168.68.62 (NodePort access)
@@ -164,71 +151,41 @@ data:
 
     - Kubernetes Platform:
         - Homepage:
-            icon: mdi-view-dashboard
+            icon: /icons/view-dashboard.svg
             href: http://192.168.68.62:30101
             description: Operations Dashboard — this page
         - Uptime Kuma:
-            icon: mdi-heart-pulse
+            icon: /icons/heart-pulse.svg
             href: http://192.168.68.62:30100
             description: Availability Monitoring
             siteMonitor: http://192.168.68.62:30100
 
     - Observability:
         - Grafana:
-            icon: mdi-chart-areas-quantile
+            icon: /icons/chart-line.svg
             href: http://192.168.68.62:30110
             description: Dashboards, Logs (Loki), Alerts
             siteMonitor: http://192.168.68.62:30110/login
         - Prometheus:
-            icon: mdi-fire
+            icon: /icons/fire.svg
             href: http://192.168.68.62:30111
             description: Metrics — 30d retention
             siteMonitor: http://192.168.68.62:30111/-/healthy
         - Alertmanager:
-            icon: mdi-bell-ring
+            icon: /icons/bell-ring.svg
             href: http://192.168.68.62:30112
             description: Alert Routing
             siteMonitor: http://192.168.68.62:30112/-/healthy
-  settings.yaml: |
+  settings.yaml: |-
     ---
-    # For configuration options and examples, please see:
+    # Homepage settings — Kubernetes edition.
     # https://gethomepage.dev/configs/settings/
-
-    providers:
-      openweathermap: openweathermapapikey
-      weatherapi: weatherapiapikey
 
     theme: dark
 
     background: transparent
 
     headerStyle: clean
-
-    layout:
-      Core Infrastructure:
-        style: column
-        columns: 2
-      AI Platform:
-        style: column
-        columns: 2
-      MCP Servers:
-        style: column
-        columns: 2
-      Developer Workbench:
-        style: column
-        columns: 3
-      Astronomy:
-        style: column
-        columns: 2
-      Research & Intelligence:
-        style: column
-        columns: 2
-      News Centre:
-        style: column
-        columns: 2
-      Entertainment:
-        style: column
-        columns: 2
   widgets.yaml: |-
     # Homepage info widgets (k8s edition)
     # glances widget removed — glances container not running; Prometheus/Grafana cover telemetry.

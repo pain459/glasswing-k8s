@@ -1,5 +1,4 @@
 ---
-# Monitor all Glasswing containers by label
-- name: glasswing
-  label: com.glasswing.monitoring
-  showContainers: false
+# Docker widget config — homepage v2 requires this file to exist.
+# docker.sock is mounted read-only; add widget entries here if wanted.
+# https://gethomepage.dev/configs/docker/

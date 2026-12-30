@@ -1,5 +1,4 @@
 ---
-# pve:
-#   url: https://proxmox.host.or.ip:8006
-#   token: username@pam!Token ID
-#   secret: secret
+# Proxmox widget config — homepage v2 requires this file to exist.
+# Add pve entries here if wanted.
+# https://gethomepage.dev/widgets/proxmox/

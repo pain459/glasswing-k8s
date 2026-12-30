@@ -5,28 +5,28 @@
 
 - Kubernetes Platform:
     - Homepage:
-        icon: mdi-view-dashboard
+        icon: /icons/view-dashboard.svg
         href: http://192.168.68.62:30101
         description: Operations Dashboard — this page
     - Uptime Kuma:
-        icon: mdi-heart-pulse
+        icon: /icons/heart-pulse.svg
         href: http://192.168.68.62:30100
         description: Availability Monitoring
         siteMonitor: http://192.168.68.62:30100
 
 - Observability:
     - Grafana:
-        icon: mdi-chart-areas-quantile
+        icon: /icons/chart-line.svg
         href: http://192.168.68.62:30110
         description: Dashboards, Logs (Loki), Alerts
         siteMonitor: http://192.168.68.62:30110/login
     - Prometheus:
-        icon: mdi-fire
+        icon: /icons/fire.svg
         href: http://192.168.68.62:30111
         description: Metrics — 30d retention
         siteMonitor: http://192.168.68.62:30111/-/healthy
     - Alertmanager:
-        icon: mdi-bell-ring
+        icon: /icons/bell-ring.svg
         href: http://192.168.68.62:30112
         description: Alert Routing
         siteMonitor: http://192.168.68.62:30112/-/healthy
