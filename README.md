@@ -1,12 +1,12 @@
 # glasswing-k8s
 
-Project Glasswing on Kubernetes.
+Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder** (192.168.68.62).
 
 ## Contents
 
-- `scripts/` — Reproducible, idempotent install scripts for a single-node kubeadm cluster
+- `scripts/` — Reproducible, idempotent install scripts for the cluster
+- `manifests/` — Kubernetes manifests for workloads (source of truth; FluxCD syncs these)
 - `basic_ninfer/` — Standalone NInfer model runner (Docker Compose, runs alongside k8s)
-- `manifests/` — Kubernetes manifests for workloads
 
 ## Install
 
@@ -15,3 +15,46 @@ sudo ./scripts/install.sh
 ```
 
 See `scripts/README.md` for details, individual steps, and cluster config.
+
+## Architecture
+
+| Concern | Solution |
+|---|---|
+| Orchestration | kubeadm v1.37.4, single node `pathfinder`, Calico CNI |
+| Service access | **NodePort** — `http://192.168.68.62:<port>` from anywhere on the LAN |
+| Namespaces | `glasswing` (all app services), `monitoring`, infra in `kube-system`/`flux-system` |
+| Secrets | Sealed Secrets (kubeseal → committed sealed YAML) |
+| Metrics/dashboards | kube-prometheus-stack (Grafana :30110, Prometheus :30111, Alertmanager :30112) |
+| Logs | Loki + Promtail — query LogQL in Grafana (Explore → Loki) |
+| Updates | **FluxCD GitOps** — push manifest changes to git; cluster converges automatically |
+
+## Service access model
+
+Every service is a NodePort service in the `glasswing` namespace:
+
+| Service | NodePort | URL |
+|---|---|---|
+| uptime-kuma | 30100 | http://192.168.68.62:30100 |
+| (next) | 30101 | ... |
+
+Port registry: `30100+` for app services; `30110-30112` reserved for monitoring.
+No DNS, no ingress required — kube-proxy serves NodePorts on the node IP directly.
+
+## Update flow (GitOps)
+
+1. Edit `manifests/<service>/<service>.yaml` (image tag, env, resources)
+2. `git push`
+3. Flux polls every 1m / reconciles every 5m → cluster converges
+4. Verify: `flux get kustomizations` or watch the rollout
+
+Bootstrap infra (monitoring, flux, traefik, ...) is installed by numbered scripts;
+steady-state service changes are git-driven.
+
+## Observability
+
+- **Grafana**: http://192.168.68.62:30110 — admin password:
+  `kubectl get secret grafana-admin-credentials -n monitoring -o jsonpath='{.data.admin-password}' | base64 -d`
+- **Prometheus**: http://192.168.68.62:30111 — all node/pod/kube-state metrics, 30d retention
+- **Alertmanager**: http://192.168.68.62:30112
+- **Logs**: Grafana → Explore → Loki datasource. All pod logs cluster-wide, indexed by
+  namespace/pod/container labels.

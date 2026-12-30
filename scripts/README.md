@@ -20,6 +20,8 @@ sudo ./scripts/05-install-traefik.sh    # Install Traefik ingress
 sudo ./scripts/06-install-gpu.sh        # Install NVIDIA device plugin
 sudo ./scripts/07-install-observability.sh  # Install metrics-server
 sudo ./scripts/08-install-storage.sh    # Install local-path-provisioner
+sudo ./scripts/12-install-monitoring.sh # Install Prometheus + Grafana + Loki
+sudo ./scripts/13-install-flux.sh       # Install FluxCD (GitOps)
 sudo ./scripts/09-verify.sh             # End-to-end verification
 ```
 
@@ -29,10 +31,15 @@ sudo ./scripts/09-verify.sh             # End-to-end verification
 |---|---|---|
 | Kubernetes | 1.37.4 | Control plane + kubelet |
 | Calico | v3.28.0 | CNI (pod networking + network policy) |
-| Traefik | 27.0.0 | Ingress controller |
-| NVIDIA device plugin | v0.14.5 | GPU scheduling |
+| Traefik | 27.0.0 | Ingress controller (NodePort 32160/32504) |
+| NVIDIA device plugin | v0.20.2 | GPU scheduling |
 | metrics-server | 0.7.2 | `kubectl top` |
 | local-path-provisioner | 0.0.22 | Persistent volumes |
+| Sealed Secrets | 2.22.0 | Secret encryption (kubeseal 0.41.2) |
+| kube-prometheus-stack | 96.13.1 | Prometheus + Grafana (:30110) + Alertmanager (:30112) |
+| Loki | 7.8.0 | Log storage (SingleBinary, filesystem) |
+| Promtail | 6.17.1 | Log collection (all pods) |
+| FluxCD | 2.10.2 | GitOps — syncs `manifests/` from git |
 
 ## Cluster config
 
