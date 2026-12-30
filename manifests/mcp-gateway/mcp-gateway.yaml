@@ -32,6 +32,14 @@ metadata:
 data:
   config.yaml: |
     # yaml-language-server: $schema=https://agentgateway.dev/schema/config
+    # Request-log storage powering the UI Analytics/Logs pages + cost dashboard.
+    # SQLite (single instance) on a writable PVC at /data; ?mode=rwc creates the
+    # file on first run. APPLIED AT STARTUP ONLY — changing this needs a pod
+    # restart. Without it the Analytics page shows: "request log storage is not
+    # running (disabled, or no database configured)".
+    config:
+      database:
+        url: "sqlite:///data/agentgateway.db?mode=rwc"
     gateways:
       default:
         port: 3000
@@ -92,6 +100,8 @@ metadata:
     app.kubernetes.io/name: mcp-gateway
 spec:
   replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC — old pod must fully exit before new one
   selector:
     matchLabels:
       app.kubernetes.io/name: mcp-gateway
@@ -143,10 +153,27 @@ spec:
             - name: config
               mountPath: /config
               readOnly: true
+            - name: data
+              mountPath: /data
       volumes:
         - name: config
           configMap:
             name: mcp-gateway-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: mcp-gateway-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mcp-gateway-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: mcp-gateway
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
 ---
 apiVersion: v1
 kind: Service
