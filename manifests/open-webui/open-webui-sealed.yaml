@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: open-webui-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    webui-secret-key: AgCs8DNANQ1vXiXjmqfiLbr3npb670JwkaCLoz17Ph85W682OEvNQ3zrSTJ7I4jAc0hdU/G13L5QLiaRLm8ljLJagnAXsfnN8qAVjviTt7/wmdMxT73wXGXbGT/oqv2EQRX3pc940KcKrE4ThSjgCRhGojcuPE+5fW0IcCBqgiR9hAC2Tg/sUy72syAOyErhX9G5vUKxlP96waGAkgF8njzw2sQb9mTUUjYTTL7Df+dkDBF3s/5rdhvdxVZCF2vqhsM4krLP5sIyjSqp85FDaD4VVrc+CwWQpW/pI5lUH0GiSwFRmushhmvBu4wzkpq64qh/suEbOq1p9SWtea1+GGvQQOVCrkGa38IU9WoMLy2+52JVv/e4r+yGGCtc9KtPXJKAn/OIvhfmfics9LZdNkNZVEvxhBAjbzmptpEIO1r0u4rPQBMDeYWhC2i7dH+kuVjWDxiFpaGRoVGQ4l2prN2JVLUsX2OotawgVT7sV+ManQQwFQQzW0sgaqJ4ZWiqU3fAVlwyEZWGwrkXNLJab5mVO+9cUKQ9CDZOxV3bsvuHinLmeKOtT0bUc5JODbmsYmhdyHf3/yx6QrpeIGQKLx4XH0WY49rGkg7s4azL4wbTDssn6TSXFaAUVS8HhcZHg1hznfz6oMkTB/s0tCSmGcqZzEgWkHUwadaGepFHw2ICtj5/Xq8bdVTuDUOlzKqTL3QBgRoOhW8OfrhaXySQ14iGGTFygqgN1hVgCDe4gyDYH11hojZq8yhn/eryj/Bd2zE=
+  template:
+    metadata:
+      name: open-webui-secrets
+      namespace: glasswing

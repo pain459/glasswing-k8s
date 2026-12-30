@@ -190,6 +190,11 @@ data:
             href: http://192.168.68.62:30103
             description: Research Notebook — Sources, Notes and Podcasts
             siteMonitor: http://192.168.68.62:30103
+        - Memos:
+            icon: /icons/note-text-outline.svg
+            href: http://192.168.68.62:30117
+            description: Privacy-First Notes
+            siteMonitor: http://192.168.68.62:30117
 
     - Agents:
         - MCP Gateway:
@@ -228,6 +233,13 @@ data:
             href: http://192.168.68.62:30114
             description: Notes and Knowledge Base
             siteMonitor: http://192.168.68.62:30114/api/health
+
+    - AI:
+        - Open WebUI:
+            icon: /icons/chat-outline.svg
+            href: http://192.168.68.62:30116
+            description: Chat UI — Local LLM Gateway (NInfer models)
+            siteMonitor: http://192.168.68.62:30116
 
     - Development:
         - JupyterLab:

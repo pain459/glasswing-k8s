@@ -1,0 +1,99 @@
+# Open WebUI — chat UI fronting the LLM gateway (resident NInfer models).
+# Port registry: 30116 → 8080. PVC for /app/backend/data (fresh start; old
+# compose volume was cleared). Points at the agentgateway LLM endpoint
+# (in-cluster), so the resident model can change without touching this config.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: open-webui
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: open-webui
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: open-webui
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: open-webui
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: open-webui
+          image: ghcr.io/open-webui/open-webui:v0.13.5
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: OPENAI_API_BASE_URL
+              value: "http://mcp-gateway.glasswing.svc:3000/v1"
+            # Gateway injects the real NInfer key; this matches it anyway.
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: ninfer-secrets, key: ninfer-api-key }
+            - name: WEBUI_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: open-webui-secrets, key: webui-secret-key }
+            - name: OTEL_SERVICE_NAME
+              value: glasswing-open-webui
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /app/backend/data }
+          resources:
+            requests: { memory: 512Mi, cpu: 250m }
+            limits: { memory: 2Gi }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: open-webui-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: open-webui-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: open-webui
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: open-webui
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: open-webui
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: open-webui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30116
