@@ -54,6 +54,16 @@ No DNS, no ingress required — kube-proxy serves NodePorts on the node IP direc
 Bootstrap infra (monitoring, flux, traefik, ...) is installed by numbered scripts;
 steady-state service changes are git-driven.
 
+## NInfer model switching (single GPU)
+
+Only one model is resident at a time. See `docs/ninfer-model-switch.md`.
+
+```bash
+make ninfer-list
+make ninfer-status
+make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs
+```
+
 ## Observability
 
 - **Grafana**: http://192.168.68.62:30110 — admin password:

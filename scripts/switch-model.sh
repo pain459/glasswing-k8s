@@ -2,30 +2,30 @@
 # switch-model.sh — change the resident NInfer model (GitOps-native reconciler).
 #
 # Usage:
-#   switch-model.sh <model-id>    Switch the resident model (commit + Flux).
-#   switch-model.sh --status      Show the current resident model + health.
-#   switch-model.sh --list        List available models.
+#   bash scripts/switch-model.sh <model-id>     Switch resident model (commit+Flux+wait+verify).
+#   bash scripts/switch-model.sh --status       Show resident (loaded) vs advertised models.
+#   bash scripts/switch-model.sh --list         List switchable model profiles.
+#   make ninfer-status                          (same, via Makefile)
+#   make ninfer-switch MODEL=<model-id>         (same, via Makefile)
 #
-# Model IDs:
-#   qwen4-35b-a3b-gsq                   (recommended general default)
-#   qwen4-35b-a3b-gsq-iq3xxs-uncensored (uncensored)
-#   qwen4-35b-a3b-ud                    (KNOWN ISSUE: vision-residency vs runtime)
-#   muse-glimmer-1.5-30b-iq3xxs         (1M ctx, vision+video)
+# Model IDs (switchable profiles):
+#   qwen4-35b-a3b-gsq-iq3xxs-uncensored  (uncensored)          [registered in gateway]
+#   muse-glimmer-1.5-30b-iq3xxs          (1M ctx, vision)      [registered in gateway]
+#   qwen4-35b-a3b-gsq                    (general default)     [not registered by default]
+#   qwen4-35b-a3b-ud                     (KNOWN BOOT ISSUE: vision-residency vs runtime)
 #
 # What a switch does (all idempotent, all in git):
-#   1. Stops any host basic-ninfer-* container (GPU exclusivity — the host
-#      container and the k8s pod must never share the RTX 4090).
-#   2. Regenerates manifests/ninfer/ninfer-config.yaml from
-#      basic_ninfer/config/config-<profile>/ (ninfer.ini + models.ini).
-#   3. Patches manifests/ninfer/ninfer.yaml: per-profile cache hostPath + image.
-#   4. Patches manifests/mcp-gateway/mcp-gateway.yaml: llm.models name + params.model.
-#   5. Commits + pushes, reconciles Flux, waits for the ninfer rollout
-#      (startup probe allows up to 20 min for model load), verifies the model
-#      is served through the gateway (/v1/models).
+#   1. Stops any host basic-ninfer-* container (GPU exclusivity).
+#   2. Regenerates manifests/ninfer/ninfer-config.yaml from basic_ninfer/config/config-<profile>/.
+#   3. Patches manifests/ninfer/ninfer.yaml (cache hostPath + image).
+#   4. (Gateway model list is pre-registered; only the ninfer backend changes.)
+#   5. Commits + pushes, reconciles Flux, waits for rollout (model load can take minutes).
+#   6. WAITS + VERIFIES: polls ninfer /v1/models until the target is loaded, then sends a
+#      real chat completion through the gateway and asserts the served model + content.
+#      The command exits non-zero on timeout/mismatch — so a clean exit = switch confirmed.
 #
-# The old compose-era reconcile-model.sh + autoswitch plugin are REPLACED by
-# this: exclusivity is physical (one GPU, Recreate), cold starts are absorbed
-# by the startup probe + client retries, and the gateway URL never changes.
+# Single-GPU reality: ONLY the resident model is loaded. Non-resident registered names
+# return "model ... not found" at the backend until switched.
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -58,11 +58,21 @@ current_model() {
 
 status() {
   local cur; cur="$(current_model || true)"
-  echo "Resident model: ${cur:-<unknown>}"
-  kubectl get pods,svc -n glasswing -l app.kubernetes.io/name=ninfer 2>/dev/null
-  local key; key="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' | base64 -d)"
-  echo "--- gateway /v1/models ---"
+  echo "Resident model (config): ${cur:-<unknown>}"
+  kubectl get pods,svc -n glasswing -l app.kubernetes.io/name=ninfer 2>/dev/null || true
+  local key; key="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+  [ -n "$key" ] || { echo "(ninfer-secrets not readable)"; return 0; }
+  echo "--- ninfer /v1/models (actual loaded) ---"
+  local served
+  served="$(kubectl exec -n glasswing deploy/ninfer -- curl -sf -m 10 -H "Authorization: Bearer $key" http://127.0.0.1:8080/v1/models 2>/dev/null || true)"
+  if [ -n "$served" ]; then
+    echo "$served" | python3 -c "import sys,json; d=json.load(sys.stdin); ids=[m['id'] for m in d.get('data',[])]; print('loaded:', ids)"
+  else
+    echo "(ninfer not reachable / model not loaded yet)"
+  fi
+  echo "--- gateway /v1/models (advertised) ---"
   curl -s -m 10 -H "Authorization: Bearer $key" http://192.168.68.62:30105/v1/models || echo "(gateway unreachable)"
+  echo
 }
 
 list_models() {
@@ -144,12 +154,44 @@ PYEOF
   kubectl rollout status deployment/ninfer -n glasswing --timeout=25m
   kubectl rollout status deployment/mcp-gateway -n glasswing --timeout=5m || true
 
-  echo "--- verify: gateway /v1/models ---"
+  echo "[verify] waiting for ninfer to report the model as loaded..."
   local key; key="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' | base64 -d)"
-  sleep 5
-  curl -s -m 10 -H "Authorization: Bearer $key" http://192.168.68.62:30105/v1/models
+  local deadline=$(( $(date +%s) + 1500 ))  # 25 min
+  local loaded=0
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    local served
+    served="$(kubectl exec -n glasswing deploy/ninfer -- curl -sf -m 10 -H "Authorization: Bearer $key" http://127.0.0.1:8080/v1/models 2>/dev/null || true)"
+    if echo "$served" | python3 -c "import sys,json; d=json.load(sys.stdin); ids=[m['id'] for m in d.get('data',[])]; raise SystemExit(0 if '$model' in ids else 1)" 2>/dev/null; then
+      loaded=1; break
+    fi
+    echo "  ... model not loaded yet ($(date +%H:%M:%S))"; sleep 10
+  done
+  [ "$loaded" -eq 1 ] || die "timed out waiting for '$model' to load in ninfer"
+
+  echo "[verify] confirming real chat completion through the gateway..."
+  local reply
+  reply="$(curl -sf -m 60 http://192.168.68.62:30105/v1/chat/completions \
+    -H "Content-Type: application/json" -H "Authorization: Bearer $key" \
+    -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with exactly: SWITCH-OK\"}],\"max_tokens\":8}" 2>/dev/null || true)"
+  echo "$reply" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+m=d.get('model','')
+c=((d.get('choices') or [{}])[0].get('message') or {}).get('content','')
+assert m=='$model', f'model mismatch: {m}'
+assert c.strip(), 'empty content'
+print('  served_model =', m)
+print('  content      =', c.strip())
+" || die "gateway completion check failed for '$model' (reply: ${reply:0:300})"
+
   echo
-  echo "[OK] Resident model: $model"
+  echo "============================================================"
+  echo " SWITCH CONFIRMED"
+  echo "   resident model : $model"
+  echo "   profile        : $profile"
+  echo "   gateway        : http://192.168.68.62:30105/v1"
+  echo "   verification   : /v1/models lists model + chat completion OK"
+  echo "============================================================"
 }
 
 case "${1:-}" in
