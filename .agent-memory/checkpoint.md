@@ -130,3 +130,8 @@ LLM layer LIVE (agentgateway fronts resident NInfer uncensored; gateway advertis
 ## JupyterLab onboarded (2840492, Flux-applied)
 - jupyterlab :30115 — Deployment (Recreate, RWO PVC jupyterlab-work 10Gi, fsGroup 1000/jovyan), SealedSecret jupyterlab-secrets (jupyter-token fresh), homepage Development group + notebook-outline icon. Pod Running, PVC Bound, 302 no-token / 200 with-token. Token: kubectl get secret jupyterlab-secrets -n glasswing -o jsonpath='{.data.jupyter-token}' | base64 -d
 - Port registry: next app 30116.
+
+## Docker cleanup (2026-12-30)
+- Deleted ALL 116 docker volumes (70.2GB) + 3 stopped containers + pruned build cache (190.7GB) + all images (271.3GB). Disk / 575G → 133G (~442GB reclaimed). Docker store now empty (0 images/containers/volumes/cache).
+- Models INTACT on /mnt/storage (131GB: muse 16G, gsq 28G, gsq-iq3xxs-unc 55G, ud 32G). containerd images (156) untouched — k8s unaffected, all pods Running.
+- NOTE: docker store is now empty — future custom glasswing/* images need rebuild/pull + ctr import (or registry stack once migrated). basic_ninfer host runner images gone (ninfer on k8s now).
