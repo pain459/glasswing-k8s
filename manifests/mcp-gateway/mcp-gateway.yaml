@@ -33,14 +33,16 @@ data:
   config.yaml: |
     # yaml-language-server: $schema=https://agentgateway.dev/schema/config
     # Request-log storage powering UI Analytics/Logs + cost dashboard.
-    # PostgreSQL (shared) — supports 2 gateway replicas with a single unified
-    # analytics view (SQLite cannot be shared across replicas; RWO). URL uses
+    # Shared CloudNativePG cluster (glasswing-postgres-rw) — supports 2 gateway
+    # replicas with a single unified analytics view plus other Glasswing tenants
+    # (SQLite cannot be shared across replicas; RWO). URL uses
     # $AGENTGATEWAY_DB_PASSWORD (env from Secret agentgateway-db-secrets).
-    # sslmode=disable: in-cluster, no TLS configured on the small postgres.
-    # APPLIED AT STARTUP ONLY — changing this needs a pod restart.
+    # sslmode=disable: in-cluster, no TLS configured on the shared postgres.
+    # APPLIED AT STARTUP ONLY — after changing this URL, run:
+    #   kubectl rollout restart deployment/mcp-gateway -n glasswing
     config:
       database:
-        url: "postgres://agentgateway:$AGENTGATEWAY_DB_PASSWORD@agentgateway-db.glasswing.svc:5432/agentgateway?sslmode=disable"
+        url: "postgres://agentgateway:$AGENTGATEWAY_DB_PASSWORD@glasswing-postgres-rw.glasswing.svc:5432/agentgateway?sslmode=disable"
       # Electricity-based model pricing (carried over from the retired litellm
       # stack). Wall-meter calibrated 2026-11-15 on Pathfinder (RTX 4090,
       # ₹9/kWh): rates ₹0.59 cached / ₹4.36 input / ₹132.16 output per MTok,

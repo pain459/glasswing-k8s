@@ -1,0 +1,57 @@
+# Shared PostgreSQL for Glasswing — CloudNativePG (CNPG 1.31.0).
+#
+# Replaces the gateway-owned single-pod `agentgateway-db` StatefulSet.
+# One cluster, many logical databases + roles declared via DatabaseRole and
+# Database CRDs (manifests/postgres/<tenant>.yaml) — see
+# scripts/add-postgres-tenant.sh.
+#
+# Services created by the operator:
+#   glasswing-postgres-rw.glasswing.svc:5432  (primary, read-write)
+#   glasswing-postgres-ro.glasswing.svc:5432  (replicas, read-only)
+# Note: CNPG also creates the `-r` (read) service; use -rw for app writes.
+#
+# instances: 2 → async streaming replication + automatic pod failover on the
+# single node (soft anti-affinity lets both pods co-locate on pathfinder).
+# NODE HA still needs a 2nd node: then set affinity.podAntiAffinityType: required.
+# Image `standard` ships pgvector, pgaudit and failover slots for future apps.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: glasswing-postgres
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: glasswing-postgres
+    app.kubernetes.io/part-of: postgres
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-trixie
+  # Operator-generated superuser secret (keys username=postgres, password).
+  # Used by the daily pg_dump CronJob; not committed in git.
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: glasswing-postgres-superuser
+  bootstrap:
+    initdb:
+      # Neutral bootstrap DB; per-tenant DBs are declared via Database CRDs.
+      database: app
+      owner: app
+  storage:
+    size: 10Gi
+    storageClass: local-path
+    # local-path has allowVolumeExpansion=false — size is fixed per instance.
+  resources:
+    requests: { memory: 256Mi, cpu: 100m }
+    limits: { memory: 1Gi }
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: preferred  # single node → co-locate; 'required' with 2+ nodes
+  postgresql:
+    parameters:
+      max_connections: "200"
+    # Best-effort synchronous replication: wait for the replica when healthy
+    # (RPO≈0 on primary pod crash), but keep accepting writes if it is down.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred

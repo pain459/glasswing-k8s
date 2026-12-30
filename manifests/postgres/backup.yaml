@@ -1,0 +1,93 @@
+# Daily logical backups of all tenant databases on the shared CNPG cluster.
+# CNPG's built-in S3/Barman ScheduledBackup needs an object store (none on this
+# single-node cluster; local-path has no VolumeSnapshotClass). This CronJob uses
+# pg_dump -Fc against the -rw service with the operator-generated superuser
+# secret, keeping 7 daily dumps on a dedicated 5Gi PVC.
+#
+# Restore example (into an existing DB):
+#   POD=$(kubectl -n glasswing get pod -l job-name=postgres-backup -o name | head -1)
+#   kubectl -n glasswing cp "$POD:/backups/2026-12-30T030000Z/agentgateway.dump" /tmp/ag.dump
+#   kubectl -n glasswing run pg-restore --rm -it --restart=Never \
+#     --image=postgres:16-alpine --env-file=<(printf ...) -- sh -c '...'
+#   # or from inside a postgres pod: pg_restore --clean --if-exists -d agentgateway /tmp/ag.dump
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: postgres-backups
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-backup-script
+  namespace: glasswing
+data:
+  backup.sh: |
+    #!/bin/sh
+    set -eu
+    STAMP="$(date -u +%Y-%m-%dT%H%M%SZ)"
+    OUT="/backups/$STAMP"
+    mkdir -p "$OUT"
+    export PGHOST=glasswing-postgres-rw.glasswing.svc
+    export PGPORT=5432
+    export PGUSER="$(cat /etc/postgres-superuser/username)"
+    export PGPASSWORD="$(cat /etc/postgres-superuser/password)"
+    DBS="$(psql -At -d postgres -c "SELECT datname FROM pg_database WHERE datallowconn AND datname NOT IN ('template0','template1')")"
+    for db in $DBS; do
+      pg_dump -Fc --no-owner --no-privileges -d "$db" -f "$OUT/$db.dump"
+    done
+    # retain 7 most recent daily dumps
+    find /backups -mindepth 1 -maxdepth 1 -type d -name '20*' | sort -r | tail -n +8 | xargs -r rm -rf
+    echo "backup complete: $OUT (databases: $(echo "$DBS" | tr '\n' ' '))"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: postgres-backup
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+          containers:
+            - name: pgdump
+              image: postgres:16-alpine
+              command: ["sh", "/scripts/backup.sh"]
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                - name: superuser
+                  mountPath: /etc/postgres-superuser
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: postgres-backup-script
+                defaultMode: 0755
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups
+            - name: superuser
+              secret:
+                secretName: glasswing-postgres-superuser

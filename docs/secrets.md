@@ -23,6 +23,12 @@ plaintext value  ──kubeseal──▶  SealedSecret YAML (committed to git, e
 |---|---|---|---|---|
 | `manifests/monitoring/grafana-admin-sealed.yaml` | `grafana-admin-credentials` | `monitoring` | `admin-user`, `admin-password` | Grafana (kps helm) |
 | `manifests/open-notebook/open-notebook-secrets.yaml` | `open-notebook-secrets` | `glasswing` | `surreal-password`, `open-notebook-encryption-key`, `open-notebook-password` | Open Notebook (+ SurrealDB) |
+| `manifests/postgres/agentgateway-db-secrets.yaml` | `agentgateway-db-secrets` | `glasswing` | `username`, `password` (CNPG basic-auth), `db-password` (gateway env) | CNPG `DatabaseRole/agentgateway` + `mcp-gateway` |
+| `manifests/postgres/glasswing-postgres-superuser.yaml` | `glasswing-postgres-superuser` | `glasswing` | `username` (`postgres`), `password` | CNPG superuser + `postgres-backup` CronJob |
+
+Tenant secrets created by `scripts/add-postgres-tenant.sh` follow the same
+`kubernetes.io/basic-auth` pattern (`username`, `password`) and carry the
+`cnpg.io/reload: "true"` label so password changes apply promptly.
 
 Check sync status: `kubectl get sealedsecret -A` (STATUS should be `True`).
 

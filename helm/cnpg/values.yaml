@@ -1,0 +1,18 @@
+# CloudNativePG operator Helm values (chart 0.30.0 / operator 1.31.0).
+# Bootstrap infra installed by scripts/15-install-cnpg.sh — NOT Flux-managed.
+# Cluster + DatabaseRole + Database CRDs live in manifests/postgres/ (Flux).
+replicaCount: 1
+crds:
+  create: true
+config:
+  create: true
+  clusterWide: true
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 512Mi }
+# Keep the "single Grafana dashboard" rule: no extra CNPG dashboard here.
+# Prometheus scraping is wired via PodMonitors in the monitoring namespace.
+monitoring:
+  podMonitorEnabled: false
+  grafanaDashboard:
+    create: false

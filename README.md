@@ -28,6 +28,7 @@ See `scripts/README.md` for details, individual steps, and cluster config.
 | Service access | **NodePort** — `http://192.168.68.62:<port>` from anywhere on the LAN |
 | Namespaces | `glasswing` (all app services), `monitoring`, infra in `kube-system`/`flux-system` |
 | Secrets | Sealed Secrets (kubeseal → committed sealed YAML) — see `docs/secrets.md` for retrieval/rotation |
+| Shared database | CloudNativePG 1.31.0 (`glasswing-postgres`, 2 instances, pg16 + pgvector, streaming replication, declarative `Database`/`DatabaseRole` CRDs) |
 | Metrics/dashboards | kube-prometheus-stack (Grafana :30110, Prometheus :30111, Alertmanager :30112) |
 | Logs | Loki + Promtail — query LogQL in Grafana (Explore → Loki) |
 | Updates | **FluxCD GitOps** — push manifest changes to git; cluster converges automatically |
@@ -57,6 +58,30 @@ steady-state service changes are git-driven.
 ## NInfer model switching (single GPU)
 
 Only one model is resident at a time. See `docs/ninfer-model-switch.md`.
+
+## Shared PostgreSQL (CloudNativePG)
+
+One shared Postgres cluster serves all Glasswing tenants (currently `agentgateway`
+request logs/analytics). Operator installed by `scripts/15-install-cnpg.sh`
+(Helm chart `cnpg/cloudnative-pg` 0.30.0 in `cnpg-system`); cluster and tenants
+are Flux-managed under `manifests/postgres/`.
+
+- Endpoints (ClusterIP only, no NodePort):
+  - `glasswing-postgres-rw.glasswing.svc:5432` — primary (writes)
+  - `glasswing-postgres-ro.glasswing.svc:5432` — replicas (reads)
+- `instances: 2` gives async streaming replication + automatic pod failover on
+  the single node (`affinity.podAntiAffinityType: preferred` co-locates them).
+  Node-level HA requires a 2nd node, then set `podAntiAffinityType: required`.
+- Image `16.16-standard-trixie` ships `pgvector`, `pgaudit`, failover slots.
+- Add a tenant database + role in one step:
+  `./scripts/add-postgres-tenant.sh <db-name> [role-name]`
+  → creates a SealedSecret (`<db>-secrets`, key `password`) plus `DatabaseRole`
+  and `Database` CRDs. Commit + push → Flux provisions them.
+- Daily `pg_dump -Fc` backups at 03:15 UTC into PVC `postgres-backups`,
+  7-day retention (`CronJob/postgres-backup`). Trigger manually:
+  `kubectl create job --from=cronjob/postgres-backup postgres-backup-manual -n glasswing`.
+- `config.database.url` in agentgateway is applied at startup only — after
+  changing it, run `kubectl rollout restart deployment/mcp-gateway -n glasswing`.
 
 ```bash
 make ninfer-list

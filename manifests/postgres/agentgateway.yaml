@@ -1,0 +1,27 @@
+# Tenant #1: agentgateway request-log / analytics database.
+# Password comes from SealedSecret agentgateway-db-secrets (key db-password,
+# same value as key password for CNPG basic-auth) — see agentgateway-db-secrets.yaml.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: agentgateway
+  namespace: glasswing
+spec:
+  cluster:
+    name: glasswing-postgres
+  name: agentgateway
+  login: true
+  password:
+    mode: secret
+    secret: agentgateway-db-secrets
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: agentgateway
+  namespace: glasswing
+spec:
+  cluster:
+    name: glasswing-postgres
+  name: agentgateway
+  owner: agentgateway
