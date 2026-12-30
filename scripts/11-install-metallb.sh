@@ -7,7 +7,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 METALLB_VERSION="v0.16.2"
 # L2 mode: ARP-based, no BGP router needed. Perfect for single-node LAN.
 # Reserve a small pool of IPs for LoadBalancer services.
-METALLB_IP_RANGE="192.168.68.240-192.168.68.250"
+METALLB_IP_RANGE="192.168.68.200-192.168.68.254"
 
 info "Installing MetalLB (${METALLB_VERSION})..."
 
@@ -66,7 +66,43 @@ else
   ok "Traefik switched to LoadBalancer"
 fi
 
-# ── 5. Verify ───────────────────────────────────────────────────────────────
+# ── 5. Add IPs to host interface (fallback for ARP issues) ──────────────────
+# MetalLB's L2 mode uses ARP to announce IPs, but some networks/switches
+# may not forward ARP properly. Adding the IPs directly to the interface
+# ensures they're always reachable.
+info "Adding MetalLB IPs to host interface..."
+METALLB_IP_ADD_SCRIPT="/usr/local/bin/metallb-ip-add.sh"
+cat > "$METALLB_IP_ADD_SCRIPT" <<'SCRIPT'
+#!/bin/bash
+# Add MetalLB LoadBalancer IPs to enp6s0 (idempotent)
+for ip in 192.168.68.240 192.168.68.241 192.168.68.242; do
+  /usr/sbin/ip addr add "${ip}/32" dev enp6s0 2>/dev/null || true
+done
+SCRIPT
+chmod +x "$METALLB_IP_ADD_SCRIPT"
+
+# Create systemd service for persistence
+cat > /etc/systemd/system/metallb-ip.service <<'UNIT'
+[Unit]
+Description=Add MetalLB LoadBalancer IPs to enp6s0
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/metallb-ip-add.sh
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable metallb-ip.service
+systemctl start metallb-ip.service
+ok "MetalLB IPs added to enp6s0 (persistent via systemd)"
+
+# ── 6. Verify ───────────────────────────────────────────────────────────────
 kubectl get pods -n metallb-system
 kubectl get ipaddresspool -n metallb-system
 TRAEFIK_IP="$(kubectl get svc traefik -n kube-system -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || echo 'pending')"
