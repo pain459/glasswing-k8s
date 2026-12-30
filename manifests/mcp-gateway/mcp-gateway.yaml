@@ -83,6 +83,13 @@ data:
         - name: browser
           mcp:
             host: http://browser-mcp.glasswing.svc:8931/mcp
+        # Context7 (Upstash) — hosted streamable-HTTP MCP for up-to-date library
+        # docs (resolve-library-id + query-docs). External target (egress to
+        # context7.com); tools prefixed context7_*. Anonymous (monthly limit);
+        # set policies.backendAuth.key ($CONTEXT7_API_KEY) for higher limits.
+        - name: context7
+          mcp:
+            host: https://mcp.context7.com/mcp
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer
