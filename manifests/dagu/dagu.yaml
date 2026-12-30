@@ -1,8 +1,8 @@
 # Dagu — workflow scheduler (cron jobs, shell steps, Web UI).
 # Fresh k8s-native setup (nothing inherited from the decommissioned compose pool).
-# hostNetwork: UI binds 192.168.68.62:30125 directly (no NodePort); DAG steps reach
-# node services via localhost (hostNetwork => localhost is the node). No docker
-# socket, no hostPath — DAG definitions ship via ConfigMap (gitOps source of truth).
+# hostNetwork: UI binds 192.168.68.62:30125 directly (no NodePort). DAG steps reach
+# services via in-cluster DNS (<svc>.<ns>.svc). No docker socket, no hostPath —
+# DAG definitions ship via ConfigMap (gitOps source of truth).
 # Auth: basic mode — username admin, password from dagu-auth-secrets (mounted file).
 # PVC: run history, logs, settings under /var/lib/dagu. DAGs mounted read-only at /dags.
 apiVersion: apps/v1
