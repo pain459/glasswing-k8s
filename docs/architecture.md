@@ -238,7 +238,7 @@ renders into `manifests/codeintel/` (Flux-synced) with a GENERATED banner +
   SealedSecret `codeintel-git-secret` (fine-grained PAT).
 - **Corpus↔SeaweedFS sync:** PV = working cache, SeaweedFS = durable store; ref-gated
   mirror; restore-on-missing (no re-clone).
-- **3 repos indexed:** glasswing-k8s, project_glasswing, codeintel-mcp.
+- **4 repos indexed:** glasswing-k8s, project_glasswing, codeintel-mcp, cad-fab.
 
 ## Dev MCP servers (local-only policy)
 
