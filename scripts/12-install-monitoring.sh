@@ -13,6 +13,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
 KPS_VERSION="96.13.1"        # kube-prometheus-stack chart (Prometheus v0.96.0)
 LOKI_VERSION="7.8.0"         # grafana/loki chart (Loki 3.6.21)
 PROMTAIL_VERSION="6.17.1"    # grafana/promtail chart
+# Grafana panel plugin: honeycomb status boards (one hexagon per metric series).
+# Grafana 13 native preinstall (GF_PLUGINS_PREINSTALL_SYNC); pin syntax is
+# <pluginID>@<version>. Needs egress to grafana.com at container startup.
+GRAFANA_PLUGINS="grafana-polystat-panel@2.1.16"
 
 MONITORING_NS="monitoring"
 GRAFANA_NODEPORT=30110
@@ -70,6 +74,7 @@ else
     --set grafana.sidecar.dashboards.label=glasswing_dashboard \
     --set grafana.sidecar.dashboards.labelValue=glasswing \
     --set grafana.defaultDashboardsEnabled=false \
+    --set-string "grafana.env.GF_PLUGINS_PREINSTALL_SYNC=$GRAFANA_PLUGINS" \
     --set prometheus.service.type=NodePort \
     --set prometheus.service.nodePort="$PROMETHEUS_NODEPORT" \
     --set prometheus.prometheusSpec.retention=30d \
@@ -81,6 +86,31 @@ else
     --set alertmanager.alertmanagerSpec.storage.volumeClaimTemplate.spec.resources.requests.storage=1Gi \
     --wait --timeout 10m
   ok "kube-prometheus-stack installed"
+fi
+
+# ── 2b. Grafana plugins on an EXISTING kps release (idempotent) ─────────────
+# Adds GF_PLUGINS_PREINSTALL_SYNC to the running release without redoing the
+# install. Rewrites user values via a values file so a stale legacy
+# GF_INSTALL_PLUGINS key can be dropped cleanly (helm --set null would render
+# the literal string "<nil>" into the pod env and crash-loop grafana).
+if helm status kps -n "$MONITORING_NS" >/dev/null 2>&1; then
+  CUR="$(helm get values kps -n "$MONITORING_NS" -o jsonpath='{.grafana.env.GF_PLUGINS_PREINSTALL_SYNC}' 2>/dev/null || true)"
+  if [[ "$CUR" == *"grafana-polystat-panel"* ]]; then
+    ok "Grafana plugins already configured ($CUR)"
+  else
+    info "Setting GF_PLUGINS_PREINSTALL_SYNC=$GRAFANA_PLUGINS on kps..."
+    VALUES_FILE="$(mktemp)"
+    helm get values kps -n "$MONITORING_NS" -o yaml > "$VALUES_FILE"
+    sed -i '/GF_INSTALL_PLUGINS:/d' "$VALUES_FILE"
+    helm upgrade kps prometheus-community/kube-prometheus-stack \
+      --version "$KPS_VERSION" \
+      --namespace "$MONITORING_NS" \
+      -f "$VALUES_FILE" \
+      --force \
+      --wait --timeout 5m
+    rm -f "$VALUES_FILE"
+    ok "GF_PLUGINS_PREINSTALL_SYNC set — grafana restarts and installs the plugin(s)"
+  fi
 fi
 
 # ── 3. Loki datasource for Grafana ──────────────────────────────────────────
