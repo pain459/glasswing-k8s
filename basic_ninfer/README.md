@@ -76,7 +76,7 @@ Source of truth for images/artifacts/checksums: `./compose.yaml` and
 - This folder is intentionally standalone (no Infisical, no glasswing network, no
   systemd). It bind-mounts the config from `./config/config-*`.
 
-## Use with OpenCode (direct, no LiteLLM)
+## Use with OpenCode (agentgateway)
 
 1. Start the model (pick one):
    ```bash
