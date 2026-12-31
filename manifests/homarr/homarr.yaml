@@ -1,10 +1,10 @@
 # Homarr — drag-and-drop dashboard (the daily-driver start page).
-# REPLACES gethomepage as the primary UI (gethomepage stays as the declarative
-# ops reference). Homarr v2: boards built in the web UI (state in the PVC, not
+# REPLACED gethomepage (removed 2026-12-31, commit 4858d2d) and took over its
+# port :30101. Homarr v2: boards built in the web UI (state in the PVC, not
 # git), 100+ service integrations, rich widgets, built-in auth, themes.
 #
 #   - Image: ghcr.io/homarr-labs/homarr:v2.17.1 (pinned; Dec 2026 release line).
-#   - Port 7575 (container) -> NodePort 30127 (port registry 30100+).
+#   - Port 7575 (container) -> NodePort 30101 (old homepage port; registry 30100+).
 #   - /appdata PVC holds the SQLite db + config (backup = PVC snapshot; the
 #     existing postgres-backup/seaweedfs-backup pattern doesn't cover it —
 #     add to a backup job if it grows critical).
@@ -102,4 +102,4 @@ spec:
     - name: http
       port: 7575
       targetPort: http
-      nodePort: 30127
+      nodePort: 30101
