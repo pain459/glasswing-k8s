@@ -23,6 +23,9 @@
 #   6. WAITS + VERIFIES: polls ninfer /v1/models until the target is loaded, then sends a
 #      real chat completion through the gateway and asserts the served model + content.
 #      The command exits non-zero on timeout/mismatch — so a clean exit = switch confirmed.
+#   7. SYNCS the global opencode config (~/.config/opencode/opencode.json) default model
+#      to the new resident model, so opencode works from ANY directory after a switch
+#      (provider glasswing -> agentgateway; no per-directory project configs needed).
 #
 # Single-GPU reality: ONLY the resident model is loaded. Non-resident registered names
 # return "model ... not found" at the backend until switched.
@@ -53,7 +56,9 @@ die() { echo "[FAIL] $*" >&2; exit 1; }
 
 current_model() {
   # Read the active model from the ConfigMap labels (source of truth = git).
-  sed -n 's/.*"glasswing.k8s\/model": "\(.*\)".*/\1/p' "$NINFER_CONFIG_MAP" | head -n1
+  # yaml.safe_dump writes the label as a PLAIN scalar (no quotes) — parse via
+  # YAML, not sed, so both quoted and unquoted forms resolve.
+  python3 -c "import yaml; print(yaml.safe_load(open('$NINFER_CONFIG_MAP'))['metadata']['labels'].get('glasswing.k8s/model', ''))" 2>/dev/null || true
 }
 
 status() {
@@ -82,6 +87,28 @@ list_models() {
   done
 }
 
+# Sync the global opencode config's default model to the resident model so
+# opencode works from any directory (universal fix: no per-directory project
+# configs; provider glasswing -> agentgateway :30105/v1). Only rewrites the
+# "model" field when the target is registered in the global config's provider.
+sync_opencode() {
+  local model="$1"
+  local cfg="$HOME/.config/opencode/opencode.json"
+  [ -f "$cfg" ] || { echo "[opencode] no global config at $cfg (skip)"; return 0; }
+  python3 - "$cfg" "$model" <<'PYEOF'
+import json, sys, pathlib
+cfg_path, model = pathlib.Path(sys.argv[1]), sys.argv[2]
+cfg = json.loads(cfg_path.read_text())
+models = cfg.get("providers", {}).get("glasswing", {}).get("models", {})
+if model in models:
+    cfg["model"] = f"glasswing/{model}"
+    cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+    print(f"[opencode] global config default model -> glasswing/{model}")
+else:
+    print(f"[opencode] '{model}' not registered in the global config (skip; pick it manually)")
+PYEOF
+}
+
 switch() {
   local model="$1"
   cd "$ROOT"
@@ -93,6 +120,7 @@ switch() {
   local cur; cur="$(current_model || true)"
   if [[ "$cur" == "$model" ]]; then
     echo "Already resident: $model (nothing to do)"
+    sync_opencode "$model"
     return 0
   fi
 
@@ -146,8 +174,12 @@ PYEOF
 
   echo "[5/6] Committing + pushing..."
   git -C "$ROOT" add manifests/ninfer manifests/mcp-gateway
-  git -C "$ROOT" commit -m "ninfer: switch resident model -> $model" -q
-  git -C "$ROOT" push origin main -q
+  if git -C "$ROOT" diff --cached --quiet; then
+    echo "  (no manifest changes — same model/profile; nothing to commit)"
+  else
+    git -C "$ROOT" commit -m "ninfer: switch resident model -> $model" -q
+    git -C "$ROOT" push origin main -q
+  fi
 
   echo "[6/6] Reconciling Flux + waiting for rollout (model load can take minutes)..."
   flux reconcile kustomization glasswing -n flux-system --with-source --timeout=3m
@@ -183,6 +215,9 @@ assert c.strip(), 'empty content'
 print('  served_model =', m)
 print('  content      =', c.strip())
 " || die "gateway completion check failed for '$model' (reply: ${reply:0:300})"
+
+  echo "[opencode] syncing global config default model to the new resident model..."
+  sync_opencode "$model"
 
   echo
   echo "============================================================"

@@ -66,6 +66,6 @@ curl -s http://192.168.68.62:30105/v1/chat/completions \
 
 - **Single GPU**: plex was set to CPU-only to free the 4090 for ninfer. Don’t run a host `basic-ninfer-*` container at the same time as the k8s pod.
 - **Only the resident model works.** The gateway may list names, but a non-resident model returns `model ... not found` until you switch the resident.
-- **opencode**: after switching, pick the resident model (or restart opencode so the picker/default is fresh). Global config: `~/.config/opencode/opencode.json` (provider `glasswing` → `http://192.168.68.62:30105/v1`).
+- **opencode**: `switch-model.sh` **syncs the global config's default model automatically** after a confirmed switch (`~/.config/opencode/opencode.json` → provider `glasswing` → `http://192.168.68.62:30105/v1`), so opencode works from **any directory**. Running sessions pick the change up live (config watcher); otherwise pick the resident model in the picker.
 - **`qwen4-35b-a3b-ud`** has a known boot issue (vision-residency vs runtime) — see `basic_ninfer/README.md`.
 - Source of truth for images/artifacts: `basic_ninfer/compose.yaml` + `basic_ninfer/config/models.lock.json`. Per-model runtime flags: `basic_ninfer/config/config-*/`.

@@ -85,34 +85,26 @@ Source of truth for images/artifacts/checksums: `./compose.yaml` and
    ./run.sh qwen4-35b-a3b-gsq  # waits until healthy
    ```
 
-2. Launch OpenCode using the matching config (provider points directly at NInfer):
+2. Launch OpenCode (universal — works from any directory):
+   The global config (`~/.config/opencode/opencode.json`, provider `glasswing` →
+   agentgateway `http://192.168.68.62:30105/v1`) is canonical. Switch the resident
+   model GitOps-native from the repo root:
    ```bash
-   # run from the basic_ninfer dir so it picks up ./opencode.json,
-   # OR copy the matching file to your working dir as opencode.json.
-   cd /home/ravik/src_git/project_glasswing/basic_ninfer
-   opencode
+   cd /home/ravik/src_git/glasswing-k8s
+   make ninfer-switch MODEL=qwen4-35b-a3b-gsq-iq3xxs-uncensored
    ```
-   `opencode.json` (default) is configured for `qwen4-35b-a3b-gsq` on port 18084.
-   Per-model configs (match the model you started): 
-   - `opencode.qwen4gsq.json`          -> port 18084 / qwen4-35b-a3b-gsq
-   - `opencode.qwen4gsq3xxsunc.json`   -> port 18086 / qwen4-35b-a3b-gsq-iq3xxs-uncensored
-   - `opencode.museglimmer.json`       -> port 18087 / muse-glimmer-1.5-30b-iq3xxs
-   - `opencode.qwen4ud.json`           -> port 18082 / qwen4-35b-a3b-ud (known boot issue)
-
-   To use a different model, start it with `run.sh` then launch with its config, e.g.:
-   ```bash
-   ./run.sh qwen4-35b-a3b-gsq-iq3xxs-uncensored
-   cp opencode.qwen4gsq3xxsunc.json opencode.json
-   opencode
-   ```
+   `switch-model.sh` syncs the global opencode config's default model to the new
+   resident model after a confirmed switch — no per-directory configs needed.
+   See `docs/ninfer-model-switch.md` for the full switch flow.
 
 3. Important notes:
-   - The `apiKey` in the opencode config must match `NINFER_API_KEY` in `basic_ninfer/.env`.
-   - The baseURL port must match the model you started (see table above).
-   - The old global ninfer-autoswitch plugin (`~/.config/opencode/plugins/ninfer-autoswitch.ts`)
-     only triggers for the `litellm`/`uncensored-art` providers, so it will NOT interfere
-     with the `ninfer` provider used here. (It also relied on the now-removed glasswing stack.)
-   - Your host/global config (`~/.config/opencode/opencode.json`) may still point at the removed
-     LiteLLM; don't use it for this mode. The `basic_ninfer/opencode.json` is self-contained.
-   - MCP servers from your global config are not included here (the glasswing MCP containers
-     were removed). Add any MCP endpoints you still run if needed.
+   - The gateway injects the real NINFER_API_KEY; clients may send any bearer.
+   - The ninfer-autoswitch plugin (`~/.config/opencode/plugins/ninfer-autoswitch.ts`) only
+     triggers for the `litellm`/`uncensored-art` providers — dormant under the global
+     `glasswing` provider (the canonical path).
+   - Per-directory `opencode*.json` variants were REMOVED (2026-12-31): every directory
+     inherits the global agentgateway config, and `make ninfer-switch` keeps the global
+     config's default model aligned with the resident model.
+   - `basic_ninfer/config/` + `config/models.lock.json` remain the source of truth for
+     ninfer runtime flags and pinned artifacts (consumed by `scripts/switch-model.sh`).
+   - MCP servers come from the global config (agentgateway, 5 targets).
