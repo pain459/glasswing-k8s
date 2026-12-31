@@ -95,6 +95,13 @@ data:
         - name: kubernetes
           mcp:
             host: http://kubernetes-mcp.glasswing.svc:8080/mcp
+        # Flux MCP — Flux Operator MCP server (controlplaneio-fluxcd/
+        # flux-operator-mcp). Live Flux CD troubleshooting; powers the
+        # gitops-cluster-debug skill. Read-only (--read-only + view role,
+        # secrets masked). Tools prefixed flux_*.
+        - name: flux
+          mcp:
+            host: http://flux-mcp.glasswing.svc:8080/mcp
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer

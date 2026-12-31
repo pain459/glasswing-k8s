@@ -1,0 +1,110 @@
+# Flux MCP — Flux Operator MCP server (ghcr.io/controlplaneio-fluxcd/flux-operator-mcp,
+# AGPL-3.0). In-cluster stateless streamable HTTP MCP (spec 2026-07-28); the server
+# auto-detects the local cluster API via the pod ServiceAccount token (no kubeconfig;
+# in-cluster mode binds all interfaces and disables kubeconfig context switching —
+# only the local cluster is visible). READ-ONLY two ways: `--read-only` (mutating
+# tools reconcile/suspend/resume/apply/delete disabled server-side) + SA bound to
+# the built-in `view` ClusterRole (read cluster-wide, no writes, no Secrets).
+# Secret values masked by default (--mask-secrets=true): agents see key names only.
+# Powers the gitops-cluster-debug agent skill (live Flux CD troubleshooting).
+# Consumed ONLY via the mcp gateway (target `flux` -> http://flux-mcp.glasswing.svc:8080/mcp)
+# — ClusterIP, no UI, no NodePort.
+#
+# NOTE: diff_kubernetes_manifest needs get+patch on manifest kinds server-side
+# dry-run; the `view` role lacks patch, so that tool yields per-object forbidden
+# errors here (documented upstream). All other read tools work under `view`.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flux-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: flux-mcp
+---
+# Read-only cluster access: bind the SA to the built-in `view` ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flux-mcp-view
+  labels:
+    app.kubernetes.io/name: flux-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: flux-mcp
+    namespace: glasswing
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flux-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: flux-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flux-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: flux-mcp
+    spec:
+      serviceAccountName: flux-mcp
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 1337
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: flux-mcp
+          image: ghcr.io/controlplaneio-fluxcd/flux-operator-mcp:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - serve
+            - --transport
+            - http
+            - --addr
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --read-only
+          ports:
+            - containerPort: 8080
+              name: mcp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi, cpu: 1 }
+          readinessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket: { port: mcp }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flux-mcp
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: flux-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: flux-mcp
+  ports:
+    - name: mcp
+      port: 8080
+      targetPort: mcp
