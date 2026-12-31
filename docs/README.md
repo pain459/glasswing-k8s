@@ -9,7 +9,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | Doc | Covers |
 |---|---|
 | [architecture.md](architecture.md) | Full architecture: cluster, GitOps, access model, observability, MCP+LLM gateway, shared Postgres, codeintel, dev MCPs, migration pattern, pinned versions |
-| [operations.md](operations.md) | Operations runbook: GitOps deploy flow, verify, monitor, troubleshoot, secrets, homepage, helm, image build, model switch, Postgres tenants, backups |
+| [operations.md](operations.md) | Operations runbook: GitOps deploy flow, verify, monitor, troubleshoot, secrets, dashboard, helm, image build, model switch, Postgres tenants, backups |
 | [commands.md](commands.md) | Command cheat-sheet: kubectl, Flux, MCP handshake, gateway, model switch, Postgres, build, troubleshooting |
 | [secrets.md](secrets.md) | Sealed Secrets: retrieval, rotation, addition runbook |
 | [ninfer-model-switch.md](ninfer-model-switch.md) | Switching the resident NInfer model (single GPU) |

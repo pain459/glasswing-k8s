@@ -5,7 +5,7 @@
 # K8s edition:
 #   - hostNetwork: true — Plex binds 32400 + GDM (UDP 32414) on the node, so the
 #     desktop app's "Open Plex..." claim path works. NodePort 30102 → 32400 still
-#     routes (registry + homepage link preserved).
+#     routes (registry + dashboard link preserved).
 #   - GPU: nvidia.com/gpu resource limit (device plugin injects the RTX 4090;
 #     pms-docker detects /dev/nvidia* and enables NVENC when Plex Pass + setting on)
 #   - Media: hostPath /mnt/cold/media (read-only)
@@ -37,7 +37,7 @@ spec:
       # NodePort, so the desktop app ("Open Plex..." claim path) can't find the
       # server. hostNetwork binds 32400 (+GDM) on the node — matches the proven
       # compose behavior (network_mode: host). The NodePort 30102 Service still
-      # routes to the pod (node IP:32400), keeping the registry + homepage link.
+      # routes to the pod (node IP:32400), keeping the registry + dashboard link.
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       containers:

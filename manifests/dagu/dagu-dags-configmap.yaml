@@ -3,7 +3,7 @@
 # were NOT carried over. Add new workflows here as k8s keys (no "/" in keys).
 # Probes use in-cluster service DNS (<svc>.<ns>.svc:<port>) — the dagu pod runs
 # with dnsPolicy ClusterFirstWithHostNet, so cluster DNS resolves; NodePorts via
-# localhost fail Host-header validation on some apps (e.g. homepage -> 400).
+# localhost fail Host-header validation on some apps (-> 400).
 # NOTE: only .yaml/.yml keys are discovered as DAGs — the Job template below uses
 # a .tpl key (rendered by the dreaming DAG's trigger step; CronJob removed).
 apiVersion: v1
@@ -95,7 +95,7 @@ data:
         run: |
           fail=0
           for entry in \
-            "homepage.glasswing.svc:3000" "uptime-kuma.glasswing.svc:3001" \
+            "homarr.glasswing.svc:7575" "uptime-kuma.glasswing.svc:3001" \
             "kps-grafana.monitoring.svc:80" "freshrss.glasswing.svc:80" \
             "glance.glasswing.svc:8080" "cloudbeaver.glasswing.svc:8978" \
             "patzer.glasswing.svc:8800" "sudokui.glasswing.svc:3000" \
