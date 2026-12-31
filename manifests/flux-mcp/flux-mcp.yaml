@@ -1,4 +1,4 @@
-# Flux MCP — Flux Operator MCP server (ghcr.io/controlplaneio-fluxcd/flux-operator-mcp,
+# Flux MCP — Flux Operator MCP server (controlplaneio-fluxcd/flux-operator-mcp,
 # AGPL-3.0). In-cluster stateless streamable HTTP MCP (spec 2026-07-28); the server
 # auto-detects the local cluster API via the pod ServiceAccount token (no kubeconfig;
 # in-cluster mode binds all interfaces and disables kubeconfig context switching —
@@ -13,6 +13,10 @@
 # NOTE: diff_kubernetes_manifest needs get+patch on manifest kinds server-side
 # dry-run; the `view` role lacks patch, so that tool yields per-object forbidden
 # errors here (documented upstream). All other read tools work under `view`.
+#
+# IMAGE: ghcr.io/controlplaneio-fluxcd/flux-operator-mcp is STALE (tags end
+# v0.24.1; project moved to quay). Use the quay mirror, version-pinned (the
+# ghcr repo has NO :latest tag anyway — version pins are the convention here).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -61,7 +65,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: flux-mcp
-          image: ghcr.io/controlplaneio-fluxcd/flux-operator-mcp:latest
+          image: quay.io/fluxoperatordev/flux-operator-mcp:v0.66.0
           imagePullPolicy: IfNotPresent
           args:
             - serve
