@@ -176,8 +176,8 @@ CONFIRMED.** Registered gateway models: `qwen4-35b-a3b-gsq-iq3xxs-uncensored`,
 glasswing-postgres-rw.glasswing.svc:5432/<db>
 ```
 
-Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`; MinIO
-backup CronJob (04:00) → PVC `minio-backups` (s3sync mirror + prune). Dreaming
+Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`; SeaweedFS
+backup CronJob (04:00) → PVC `seaweedfs-backups` (restic snapshot, 7-day retention). Dreaming
 runs as a Dagu-scheduled Job every 6h (see below).
 
 ## MCP gateway — add a target

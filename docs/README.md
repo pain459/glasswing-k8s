@@ -28,7 +28,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 - **Gateway:** agentgateway v1.8.1 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
   6 targets / 99 tools) + LLM (`/v1`) + embeddings.
 - **Data:** shared CloudNativePG cluster `glasswing-postgres` for all systems;
-  MinIO for S3 (codeintel shards/corpus + backups).
+  SeaweedFS for S3 (codeintel shards/corpus; restic backups).
 - **Observability:** kube-prometheus-stack (Grafana/Prometheus/Alertmanager) +
   Loki/Promtail (logs). Single provisioned Grafana dashboard.
 

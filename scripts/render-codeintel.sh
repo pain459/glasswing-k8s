@@ -11,7 +11,7 @@
 #
 # Overrides: controlplane exposed on NodePort 30119 (port registry — next free
 # app port). Everything else uses the chart defaults (namespace glasswing,
-# local-path PVCs, shared CNPG tenant + MinIO S3).
+# local-path PVCs, shared CNPG tenant + SeaweedFS S3).
 #
 # Usage: scripts/render-codeintel.sh            # render + stamp banner
 #        scripts/render-codeintel.sh --check    # drift check (exit 1 on drift)
@@ -62,4 +62,4 @@ info "Commit + push to sync via Flux."
 info "Prereqs before the pods come up:"
 info "  - images in containerd: scripts/16-build-codeintel.sh"
 info "  - tenant: scripts/add-postgres-tenant.sh codeintel (+ db/init.sql applied)"
-info "  - minio-secrets + codeintel-secrets SealedSecrets unsealed by Flux"
+info "  - seaweedfs-s3-secrets + codeintel-secrets SealedSecrets unsealed by Flux"

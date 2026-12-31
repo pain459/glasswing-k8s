@@ -49,7 +49,7 @@ reconciles `manifests/` from `origin/main` (poll 1m, reconcile 5m, prune=true).
 
 | Namespace | Contents |
 |---|---|
-| `glasswing` | All app services (workloads, MCP servers, gateway, postgres, minio, ninfer) |
+| `glasswing` | All app services (workloads, MCP servers, gateway, postgres, seaweedfs, ninfer) |
 | `monitoring` | kube-prometheus-stack, Loki, Promtail |
 | `flux-system` | FluxCD GitRepository + Kustomization |
 | `kube-system` | sealed-secrets controller, Calico, Traefik, nvidia-device-plugin |
@@ -102,7 +102,7 @@ Inventory (keys only): `grafana-admin-credentials` (monitoring),
 `open-notebook-secrets`, `mcp-gateway-secrets`, `jupyterlab-secrets`,
 `open-webui-secrets`, `stirling-pdf-secrets`, `enigma-secrets`,
 `ninfer-secrets`, `agentgateway-db-secrets`, `glasswing-postgres-superuser`,
-`codeintel-secrets`, `codeintel-git-secret`, `minio-secrets`.
+`codeintel-secrets`, `codeintel-git-secret`, `seaweedfs-s3-secrets`.
 
 ## MCP + LLM gateway
 
@@ -201,7 +201,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | dreaming | Dagu DAG (`manifests/dagu/`) | Job (Dagu-scheduled) | every 6h; Dagu UI :30125; no service |
 | ninfer | `manifests/ninfer/` | Deployment | ClusterIP :8080; GPU; LLM backend |
 | postgres | `manifests/postgres/` | CNPG Cluster | shared PostgreSQL |
-| minio | `manifests/minio/` | StatefulSet | S3 (codeintel + backups) |
+| seaweedfs | `manifests/seaweedfs/` | Deployment | S3 (codeintel; Admin UI :30126; restic backups) |
 | monitoring | `manifests/monitoring/` | (dashboards) | codeintel Grafana dashboard |
 
 ## Shared database policy
@@ -217,8 +217,10 @@ no per-stack Postgres.
 - Logical DBs: `codeintel`, `agentgateway`, `app`.
 - Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`.
 
-**MinIO** provides S3 for codeintel (buckets `codeintel-shards` +
-`codeintel-corpus`) + backups (PVC `minio-backups`, s3sync mirror).
+**SeaweedFS** (`weed mini`, single-process S3 gateway) provides S3 for codeintel
+(buckets `codeintel-shards` + `codeintel-corpus`); Admin UI on NodePort :30126;
+restic backups to PVC `seaweedfs-backups` (7-day retention). Replaced MinIO
+2026-12-31 (community edition archived/EOL).
 
 ## codeintel-mcp (k8s port)
 
@@ -234,7 +236,7 @@ renders into `manifests/codeintel/` (Flux-synced) with a GENERATED banner +
   `manifest_loop` upserts → `__detect__` auto-detects → per-language jobs.
 - **Private repos:** executor `GIT_TOKEN` (conditional on `git.tokenSecret`) →
   SealedSecret `codeintel-git-secret` (fine-grained PAT).
-- **Corpus↔MinIO sync:** PV = working cache, MinIO = durable store; ref-gated
+- **Corpus↔SeaweedFS sync:** PV = working cache, SeaweedFS = durable store; ref-gated
   mirror; restore-on-missing (no re-clone).
 - **3 repos indexed:** glasswing-k8s, project_glasswing, codeintel-mcp.
 
