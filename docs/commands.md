@@ -156,12 +156,16 @@ sudo bash scripts/16-build-codeintel.sh        # CODEINTEL_REPO env
 sudo bash scripts/17-build-dreaming.sh         # DREAMING_REPO env
 ```
 
-## Dreaming (memory consolidation)
+## Dreaming (memory consolidation — Dagu-scheduled)
+
+Schedule: every 6h (`0 */6 * * *`). The Dagu DAG `dreaming` is the SOLE scheduler
+(the old CronJob was removed); it renders the Job template from
+`manifests/dagu/dagu-dags-configmap.yaml` and creates the Job via kubectl.
 
 ```bash
-kubectl get cronjob dreaming -n glasswing                  # schedule (30 3 * * *)
-kubectl create job dream-manual --from=cronjob/dreaming -n glasswing
-kubectl logs -n glasswing job/dream-manual -f
+# on-demand run: Dagu UI http://192.168.68.62:30125 → DAG `dreaming` → Run
+kubectl get jobs -n glasswing | grep -i dream              # job created by Dagu
+kubectl logs -n glasswing job/<job-name> -f
 ```
 
 ## Troubleshooting quick hits
@@ -183,7 +187,7 @@ sudo sysctl -w fs.inotify.max_user_instances=8192
 ## Conventions
 
 - **TZ:** Asia/Kolkata (all services).
-- **NodePorts:** app 30100+ (next: 30120); monitoring 30110-30112; traefik 32160/32504.
+- **NodePorts:** app 30100+ (next: 30126); monitoring 30110-30112; traefik 32160/32504.
 - **Pod → gateway:** ClusterIP `mcp-gateway:3000` (NOT NodePort `:30105`).
 - **sudo:** tty/ppid-keyed — password per shell invocation (`echo "$SUDO_PW" | sudo -S ...`).
 - **Prefer MCP tools** (`kubernetes_*`, `dbhub_*`, `codeintel_*`, `open-notebook_*`) over shell brute-force.

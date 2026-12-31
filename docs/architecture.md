@@ -63,11 +63,12 @@ registry is in [README.md](README.md). **Homepage `:30101`** = the service
 directory (k8s services only, local icons via the homepage-icons ConfigMap).
 
 Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
-`:30118` is HELM-managed (not Flux). **Next app port: 30120.**
+`:30118` is HELM-managed (not Flux). **Next app port: 30126.**
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
-`:80`, dbhub `:8080`, kubernetes-mcp `:8080`, open-notebook-mcp `:8000`, ninfer
-`:8080` (accessed via the gateway), dreaming (CronJob, no service).
+`:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
+`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (Dagu-scheduled Job,
+no service; Dagu UI `:30125`).
 
 ## Observability
 
@@ -113,7 +114,7 @@ BOTH MCP and LLM. Config = a ConfigMap (GitOps); `SESSION_KEY` sealed;
 
 Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 **prefixed per target** when there are multiple targets. UI + Tool Playground at
-`:30105/ui`. **Five registered targets (86 tools):**
+`:30105/ui`. **Six registered targets (99 tools):**
 
 | Target | Tools | Prefix | Backend |
 |---|---|---|---|
@@ -121,7 +122,8 @@ Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 | `codeintel` | 7 | `codeintel_*` | codeintel-mcp `:8000/mcp` |
 | `browser` | 31 | `browser_*` | Playwright MCP `:8931/mcp` |
 | `dbhub` | 2 | `dbhub_*` | DBHub `:8080/mcp` |
-| `kubernetes` | 13 | `kubernetes_*` | kubernetes-mcp-server `:8080/mcp` |
+| `kubernetes` | 14 | `kubernetes_*` | kubernetes-mcp-server `:8080/mcp` |
+| `flux` | 12 | `flux_*` | flux-mcp `:8080/mcp` |
 
 - **open-notebook** — long-term memory (session history, decisions, fixes, code
   maps). Backend: open-notebook-mcp bridge → open-notebook API (`:5055`).
@@ -135,6 +137,11 @@ Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 - **kubernetes** — cluster inspection (read-only: `view` role + `read_only` +
   Secret denied). Tools: `pods_list`, `pods_log`, `events_list`, `nodes_top`,
   `resources_get`, …
+- **flux** — live Flux CD troubleshooting (flux-operator-mcp v0.66.0; read-only:
+  `--read-only` + `view` role + a CRD-read binding; secret values masked). Tools:
+  `get_flux_instance`, `get_kubernetes_resources`, `trace_kubernetes_resource`,
+  `diff_kubernetes_manifest`, `search_flux_docs`, … Powers the `gitops-cluster-debug`
+  agent skill and serves the gitops skills as MCP resources (`skill://` URIs).
 
 > **GOTCHA:** agentgateway loads config at **startup** — adding a gateway target
 > needs `kubectl rollout restart deploy/mcp-gateway` (a ConfigMap edit alone is
@@ -189,8 +196,9 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | browser-mcp | `manifests/browser-mcp/` | Deployment | ClusterIP :8931; gateway-only |
 | dbhub | `manifests/dbhub/` | Deployment | ClusterIP :8080; gateway-only |
 | kubernetes-mcp | `manifests/kubernetes-mcp/` | Deployment | ClusterIP :8080; gateway-only |
+| flux-mcp | `manifests/flux-mcp/` | Deployment | ClusterIP :8080; gateway-only; flux-operator-mcp v0.66.0 |
 | embeddings | `manifests/embeddings/` | Deployment | ClusterIP :80; TEI CPU |
-| dreaming | `manifests/dreaming/` | CronJob | nightly 03:30; no service |
+| dreaming | Dagu DAG (`manifests/dagu/`) | Job (Dagu-scheduled) | every 6h; Dagu UI :30125; no service |
 | ninfer | `manifests/ninfer/` | Deployment | ClusterIP :8080; GPU; LLM backend |
 | postgres | `manifests/postgres/` | CNPG Cluster | shared PostgreSQL |
 | minio | `manifests/minio/` | StatefulSet | S3 (codeintel + backups) |
@@ -248,12 +256,17 @@ the gateway, read-only:
 
 ## Dreaming (memory consolidation)
 
-A nightly **CronJob** (`manifests/dreaming/`, `30 3 * * *`, between postgres-backup
-03:15 + minio-backup 04:00) consolidates Open Notebook memory: Session/Checkpoint
-notes → Digest notes (with provenance), marks sources superseded, refreshes Index
-notes, records state in the `dreaming` control notebook. `concurrencyPolicy:
-Forbid` (ninfer single-concurrency); `restartPolicy: Never` (one-shot worker).
-Inference: gateway (LiteLLM replacement) + ninfer-direct fallback. Worker source:
+A **Dagu-scheduled Job** (DAG `dreaming`, `0 */6 * * *` — every 6h, user-set
+2026-12-30; the old CronJob was removed — Dagu is the SOLE scheduler) consolidates
+Open Notebook memory: Session/Checkpoint notes → Digest notes (with provenance),
+marks sources superseded, refreshes Index notes, records state in the `dreaming`
+control notebook. DAG + Job template (`dreaming-job.tpl`):
+`manifests/dagu/dagu-dags-configmap.yaml` — Dagu renders the Job with a unique
+name and creates it via kubectl. UI: `http://192.168.68.62:30125` (also on-demand
+runs). The worker is a one-shot Job (`restartPolicy: Never`); there is no idle
+gate — interactive requests may queue behind the dream on ninfer's
+single-concurrency slot. Inference: agentgateway (canonical LLM path; LiteLLM
+retired 2026-12-31) + ninfer-direct fallback. Worker source:
 `project_glasswing/stacks/dreaming` (built containerd-native via
 `scripts/17-build-dreaming.sh`).
 

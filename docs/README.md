@@ -1,7 +1,7 @@
 # glasswing-k8s Documentation
 
 Project documentation for the Glasswing Kubernetes platform — a single-node kubeadm
-cluster on **pathfinder** (`192.168.68.62`) running ~25 services with observability,
+cluster on **pathfinder** (`192.168.68.62`) running ~30 services with observability,
 GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 
 ## Documentation map
@@ -15,6 +15,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | [ninfer-model-switch.md](ninfer-model-switch.md) | Switching the resident NInfer model (single GPU) |
 | [../scripts/README.md](../scripts/README.md) | Bootstrap install scripts (numbered, idempotent) |
 | [../README.md](../README.md) | Project root: contents, install, architecture summary |
+| [stack-diagram.webp](stack-diagram.webp) | Stack infographic: single-node K8s + agentgateway (6 MCP targets / 99 tools) + memory trio |
 
 ## At a glance
 
@@ -25,7 +26,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 - **Access:** NodePort only (`http://192.168.68.62:<port>`). Service directory:
   Homepage `:30101`. Monitoring: Grafana `:30110`.
 - **Gateway:** agentgateway v1.8.1 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
-  5 targets / 86 tools) + LLM (`/v1`) + embeddings.
+  6 targets / 99 tools) + LLM (`/v1`) + embeddings.
 - **Data:** shared CloudNativePG cluster `glasswing-postgres` for all systems;
   MinIO for S3 (codeintel shards/corpus + backups).
 - **Observability:** kube-prometheus-stack (Grafana/Prometheus/Alertmanager) +
@@ -67,18 +68,20 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 DAG definitions ship via ConfigMap `dagu-dags` (gitOps source of truth).
 
 **Next app port: 30126.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
-`:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, open-notebook-mcp
-`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (Dagu DAG `dreaming`
-triggers a k8s Job rendered from the dagu-dags ConfigMap template; CronJob removed).
+`:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
+open-notebook-mcp `:8000`, ninfer `:8080` (accessed via the gateway), dreaming
+(Dagu DAG `dreaming` triggers a k8s Job rendered from the dagu-dags ConfigMap
+template; CronJob removed).
 
 ## For agents
 
 The agent operating protocol lives in `~/.config/opencode/AGENTS.md` (Open
-Notebook + codeintel-mcp + browser + dbhub + kubernetes MCP tools, prefixed per
-target). Durable knowledge (Code Maps, Refs, Gotchas, Runbooks) is in the Open
-Notebook (`glasswing-k8s` notebook); the Index note catalogs it all. Prefer the
-MCP tools (`kubernetes_*`, `dbhub_*`, `codeintel_*`, `open-notebook_*`) over shell
-brute-force — see AGENTS.md Section 15.
+Notebook + codeintel-mcp + browser + dbhub + kubernetes + flux MCP tools, prefixed
+per target, plus installed agent skills — `gitops-cluster-debug`, `mcp-builder`,
+`skill-creator`, `repo-survey`). Durable knowledge (Code Maps, Refs, Gotchas,
+Runbooks) is in the Open Notebook (`glasswing-k8s` notebook); the Index note
+catalogs it all. Prefer the MCP tools (`kubernetes_*`, `dbhub_*`, `codeintel_*`,
+`open-notebook_*`, `flux_*`) over shell brute-force — see AGENTS.md Section 15.
 
 ## Conventions
 

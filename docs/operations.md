@@ -178,7 +178,7 @@ glasswing-postgres-rw.glasswing.svc:5432/<db>
 
 Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`; MinIO
 backup CronJob (04:00) → PVC `minio-backups` (s3sync mirror + prune). Dreaming
-CronJob (03:30) sits between them.
+runs as a Dagu-scheduled Job every 6h (see below).
 
 ## MCP gateway — add a target
 
@@ -191,15 +191,16 @@ CronJob (03:30) sits between them.
 Tool names are prefixed per target when there are multiple targets. Register only
 **WORKING** stacks.
 
-## Dreaming (memory consolidation CronJob)
+## Dreaming (memory consolidation — Dagu DAG)
 
-Nightly 03:30 (`manifests/dreaming/`). Manual run:
-```bash
-kubectl create job dream-manual --from=cronjob/dreaming -n glasswing
-kubectl logs -n glasswing job/dream-manual -f
-```
+Every 6h (`0 */6 * * *`). The Dagu DAG `dreaming`
+(`manifests/dagu/dagu-dags-configmap.yaml`) is the SOLE scheduler — the old
+CronJob was removed. The DAG renders the Job template (`dreaming-job.tpl`, same
+ConfigMap) with a unique name and creates the Job via kubectl. On-demand: Dagu UI
+`http://192.168.68.62:30125` → DAG `dreaming` → Run.
 Modes: `DREAM_MODE=full | dry-run | plan-only`. Control notebook: `dreaming`
-(Dream State + Dream Log). Inference via the gateway + ninfer-direct fallback.
+(Dream State + Dream Log). Inference: agentgateway (canonical LLM path; LiteLLM
+retired 2026-12-31) + ninfer-direct fallback.
 
 ## Verify an MCP endpoint (gateway handshake)
 
@@ -214,8 +215,8 @@ curl -s -X POST $BASE -H "mcp-session-id: $SID" -H 'Content-Type: application/js
 curl -s -X POST $BASE -H "mcp-session-id: $SID" -H 'Content-Type: application/json' -H "$ACC" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | grep '^data:' | sed 's/^data: //'
 ```
-Response is SSE — strip `data:` lines before JSON parse. Expect 86 tools across
-5 prefixed targets.
+Response is SSE — strip `data:` lines before JSON parse. Expect 99 tools across
+6 prefixed targets.
 
 ## Prefer MCP tools over shell
 
