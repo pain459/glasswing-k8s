@@ -154,6 +154,11 @@ data:
             icon: /icons/view-dashboard.svg
             href: http://192.168.68.62:30101
             description: Operations Dashboard — this page
+        - Homarr:
+            icon: /icons/view-dashboard.svg
+            href: http://192.168.68.62:30127
+            description: Drag-and-Drop Dashboard — daily driver (create admin at first run)
+            siteMonitor: http://192.168.68.62:30127
         - Headlamp:
             icon: /icons/kubernetes.svg
             href: http://192.168.68.62:30118

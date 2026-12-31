@@ -1,0 +1,105 @@
+# Homarr — drag-and-drop dashboard (the daily-driver start page).
+# REPLACES gethomepage as the primary UI (gethomepage stays as the declarative
+# ops reference). Homarr v2: boards built in the web UI (state in the PVC, not
+# git), 100+ service integrations, rich widgets, built-in auth, themes.
+#
+#   - Image: ghcr.io/homarr-labs/homarr:v2.17.1 (pinned; Dec 2026 release line).
+#   - Port 7575 (container) -> NodePort 30127 (port registry 30100+).
+#   - /appdata PVC holds the SQLite db + config (backup = PVC snapshot; the
+#     existing postgres-backup/seaweedfs-backup pattern doesn't cover it —
+#     add to a backup job if it grows critical).
+#   - SECRET_ENCRYPTION_KEY (64-hex) from SealedSecret homarr-secrets — REQUIRED,
+#     encrypts integration secrets at rest; keep stable across upgrades.
+#   - First run: onboarding wizard creates the admin user (no preset creds).
+#   - No docker.sock mount: the stack is containerd-native (dockerd hosts almost
+#     nothing), so container discovery would be empty. Use widgets/integrations.
+#   - Recreate strategy (RWO PVC, single replica).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: homarr-appdata
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homarr
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homarr
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC — single writer
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homarr
+    spec:
+      containers:
+        - name: homarr
+          image: ghcr.io/homarr-labs/homarr:v2.17.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 7575
+              name: http
+          env:
+            - name: SECRET_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: homarr-secrets
+                  key: secret-encryption-key
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 1Gi
+              cpu: 1000m
+          volumeMounts:
+            - name: appdata
+              mountPath: /appdata
+      volumes:
+        - name: appdata
+          persistentVolumeClaim:
+            claimName: homarr-appdata
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homarr
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homarr
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: homarr
+  ports:
+    - name: http
+      port: 7575
+      targetPort: http
+      nodePort: 30127
