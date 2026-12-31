@@ -26,14 +26,14 @@ data:
         {
           "id": 1,
           "type": "grafana-polystat-panel",
-          "title": "Pod Phase Board (green = Running)",
+          "title": "Pod Readiness Board (green = Ready)",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "gridPos": { "h": 12, "w": 12, "x": 0, "y": 0 },
           "targets": [{
             "refId": "A",
             "instant": true,
             "legendFormat": "{{namespace}}/{{pod}}",
-            "expr": "max by (namespace, pod) (kube_pod_status_phase{phase=\"Running\"})"
+            "expr": "kube_pod_status_ready{condition=\"true\"}"
           }],
           "options": {
             "globalShape": "hexagon_pointed_top",
@@ -42,10 +42,11 @@ data:
             "globalTooltipsEnabled": true,
             "globalOperator": "lastNotNull",
             "globalDecimals": 0,
+            "globalFillColor": "#2ecc2e",
             "layoutDisplayLimit": 0,
             "globalThresholdsConfig": [
-              { "color": "red", "state": 2, "value": 0 },
-              { "color": "green", "state": 0, "value": 1 }
+              { "color": "#ff4d4f", "state": 2, "value": 0 },
+              { "color": "#2ecc2e", "state": 0, "value": 1 }
             ]
           }
         },
@@ -69,18 +70,19 @@ data:
             "globalOperator": "lastNotNull",
             "globalDecimals": 0,
             "globalUnitFormat": "percent",
+            "globalFillColor": "#2ecc2e",
             "layoutDisplayLimit": 0,
             "globalThresholdsConfig": [
-              { "color": "green", "state": 0, "value": 0 },
-              { "color": "yellow", "state": 1, "value": 70 },
-              { "color": "red", "state": 2, "value": 90 }
+              { "color": "#2ecc2e", "state": 0, "value": 0 },
+              { "color": "#f39c12", "state": 1, "value": 70 },
+              { "color": "#ff4d4f", "state": 2, "value": 90 }
             ]
           }
         },
         {
           "id": 3,
           "type": "grafana-polystat-panel",
-          "title": "Pod Restarts (24h) — hex per restarted pod",
+          "title": "Pod Restarts (24h) — hex per pod, color = restarts",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "gridPos": { "h": 12, "w": 24, "x": 0, "y": 12 },
           "targets": [{
@@ -96,11 +98,12 @@ data:
             "globalTooltipsEnabled": true,
             "globalOperator": "lastNotNull",
             "globalDecimals": 0,
+            "globalFillColor": "#2ecc2e",
             "layoutDisplayLimit": 0,
             "globalThresholdsConfig": [
-              { "color": "green", "state": 0, "value": 0 },
-              { "color": "yellow", "state": 1, "value": 1 },
-              { "color": "red", "state": 2, "value": 5 }
+              { "color": "#2ecc2e", "state": 0, "value": 0 },
+              { "color": "#f39c12", "state": 1, "value": 1 },
+              { "color": "#ff4d4f", "state": 2, "value": 5 }
             ]
           }
         }
