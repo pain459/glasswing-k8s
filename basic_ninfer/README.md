@@ -100,8 +100,8 @@ Source of truth for images/artifacts/checksums: `./compose.yaml` and
 3. Important notes:
    - The gateway injects the real NINFER_API_KEY; clients may send any bearer.
    - The ninfer-autoswitch plugin (`~/.config/opencode/plugins/ninfer-autoswitch.ts`) only
-     triggers for the `litellm`/`uncensored-art` providers — dormant under the global
-     `glasswing` provider (the canonical path).
+     triggers for the `uncensored-art` provider (VRAM exclusivity); selecting the
+     global `glasswing` model stops the art stack.
    - Per-directory `opencode*.json` variants were REMOVED (2026-12-31): every directory
      inherits the global agentgateway config, and `make ninfer-switch` keeps the global
      config's default model aligned with the resident model.
