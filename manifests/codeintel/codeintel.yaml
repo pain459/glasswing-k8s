@@ -36,6 +36,8 @@ data:
         url: https://github.com/pain459/project_glasswing
       - name: codeintel-mcp
         url: https://github.com/pain459/codeintel-mcp
+      - name: cad-fab
+        url: https://github.com/pain459/cad-fab
 ---
 # Source: codeintel/templates/configmap-workers.yaml
 apiVersion: v1
