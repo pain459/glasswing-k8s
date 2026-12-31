@@ -52,10 +52,6 @@ data:
                       name: open-notebook-secrets
                 - name: GATEWAY_URL
                   value: "http://mcp-gateway:3000"
-                # LITELLM_URL kept for the pre-rename dreaming image until
-                # scripts/17-build-dreaming.sh --force rebuilds it (drop after).
-                - name: LITELLM_URL
-                  value: "http://mcp-gateway:3000"
                 - name: NINFER_CANDIDATES
                   value: "http://ninfer:8080"
                 - name: NINFER_API_KEY
