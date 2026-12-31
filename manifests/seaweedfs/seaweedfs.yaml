@@ -16,8 +16,9 @@
 #     s3-secret-key, restic-password). SeaweedFS seeds the initial account from
 #     AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY env vars at startup.
 #   - `-bucket=codeintel-shards` pre-creates the bucket idempotently on startup.
-#   - Slimmed: WebDAV, vector engine, MQ broker, Admin UI, Iceberg/Lance catalogs
-#     all disabled; anonymous telemetry opted out.
+#   - Slimmed: WebDAV, vector engine, MQ broker, Iceberg/Lance catalogs
+#     disabled; anonymous telemetry opted out. Admin UI (:12535) enabled with
+#     a password (admin.user defaults to "admin"; creds via seaweedfs-s3-secrets).
 #   - Backup CronJob: restic (dedup + encrypted snapshots) of the data volume to
 #     a separate PVC, 7-day retention — replaces the old s3sync bucket-mirror.
 #   - Recreate strategy (RWO PVC, single replica).
@@ -77,7 +78,8 @@ spec:
           args: ["mini", "-dir=/data", "-s3.port=9000",
                  "-bucket=codeintel-shards",
                  "-webdav=false", "-vector=false", "-mq.broker=false",
-                 "-admin.ui=false", "-s3.port.iceberg=0", "-s3.port.lance=0",
+                 "-admin.password=$(ADMIN_PASSWORD)",
+                 "-s3.port.iceberg=0", "-s3.port.lance=0",
                  "-master.telemetry=false"]
           env:
             # SeaweedFS seeds the initial S3 account from these at startup.
@@ -91,11 +93,18 @@ spec:
                 secretKeyRef:
                   name: seaweedfs-s3-secrets
                   key: s3-secret-key
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3-secrets
+                  key: admin-password
           ports:
             - containerPort: 9000
               name: s3
             - containerPort: 9333
               name: master
+            - containerPort: 12535
+              name: admin
           livenessProbe:
             httpGet:
               path: /cluster/status
@@ -138,6 +147,9 @@ spec:
     - name: s3
       port: 9000
       targetPort: s3
+    - name: admin
+      port: 12535
+      targetPort: admin
 ---
 # Backup CronJob — restic snapshot of the S3 data volume to a separate PVC
 # (7-day retention, dedup + encryption). Replaces the old s3sync bucket-mirror
