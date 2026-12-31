@@ -392,17 +392,17 @@ spec:
             - name: S3_BUCKET
               value: "codeintel-shards"
             - name: S3_ENDPOINT
-              value: "http://minio.glasswing.svc:9000"
-            - name: MINIO_ROOT_USER
+              value: "http://seaweedfs.glasswing.svc:9000"
+            - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: minio-secrets
-                  key: root-user
-            - name: MINIO_ROOT_PASSWORD
+                  name: seaweedfs-s3-secrets
+                  key: s3-access-key
+            - name: AWS_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: minio-secrets
-                  key: root-password
+                  name: seaweedfs-s3-secrets
+                  key: s3-secret-key
             - name: REPOS_MANIFEST
               value: /repos.yaml
             - name: WORKERS_CONFIG
@@ -621,17 +621,17 @@ spec:
           args: ["download", "codeintel-shards", "/data/index"]
           env:
             - name: S3_ENDPOINT
-              value: "http://minio.glasswing.svc:9000"
-            - name: MINIO_ROOT_USER
+              value: "http://seaweedfs.glasswing.svc:9000"
+            - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: minio-secrets
-                  key: root-user
-            - name: MINIO_ROOT_PASSWORD
+                  name: seaweedfs-s3-secrets
+                  key: s3-access-key
+            - name: AWS_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: minio-secrets
-                  key: root-password
+                  name: seaweedfs-s3-secrets
+                  key: s3-secret-key
           resources:
             limits:
               cpu: 500m

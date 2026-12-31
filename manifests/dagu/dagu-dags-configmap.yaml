@@ -122,7 +122,7 @@ data:
 
     schedule:
       - "0 */6 * * *"       # Every 6 hours (00:00/06:00/12:00/18:00 IST) — user's sweet spot;
-                            # clear of backup windows (postgres 03:15, minio 04:00). Freshness
+                            # clear of backup windows (postgres 03:15, seaweedfs 04:00). Freshness
                             # vs contention trade-off accepted (daytime runs may queue on NInfer).
     overlap_policy: skip
 

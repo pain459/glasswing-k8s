@@ -1,0 +1,197 @@
+# SeaweedFS — self-hosted S3 object store for the codeintel stateless data tier.
+# REPLACES MinIO (2026-12-31): MinIO Community Edition is archived/EOL (repo frozen
+# 2026-04-25, last community release RELEASE.2025-10-15, Docker Hub images deleted).
+# SeaweedFS is the most actively maintained open-source S3-compatible store
+# (Apache-2.0, weekly releases). `weed mini` runs the whole cluster — master,
+# volume, filer, S3 gateway — in ONE process, sized for single-node/dev use.
+#
+# WHY: codeintel-mcp's k8s port makes every app pod stateless; the only state
+# lives in Postgres (shared CNPG) + S3. zoekt index Jobs upload shards to S3;
+# zoekt-webserver syncs them from S3 into a local cache (initContainer). The
+# stored data is DERIVED (corpus re-cloneable, shards rebuildable) → single-node
+# RF1 is acceptable; the backup CronJob is disaster recovery, not correctness.
+#
+#   - ClusterIP only (in-cluster consumers: codeintel executor/Jobs + backup CronJob).
+#   - S3 creds via SealedSecret seaweedfs-s3-secrets (keys: s3-access-key,
+#     s3-secret-key, restic-password). SeaweedFS seeds the initial account from
+#     AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY env vars at startup.
+#   - `-bucket=codeintel-shards` pre-creates the bucket idempotently on startup.
+#   - Slimmed: WebDAV, vector engine, MQ broker, Admin UI, Iceberg/Lance catalogs
+#     all disabled; anonymous telemetry opted out.
+#   - Backup CronJob: restic (dedup + encrypted snapshots) of the data volume to
+#     a separate PVC, 7-day retention — replaces the old s3sync bucket-mirror.
+#   - Recreate strategy (RWO PVC, single replica).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seaweedfs-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seaweedfs-backups
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC — single writer; no rolling surge
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seaweedfs
+    spec:
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.59
+          imagePullPolicy: IfNotPresent
+          # Image entrypoint (/entrypoint.sh) execs `weed "$@"`; default CMD is
+          # `mini -dir=/data` — we override args with the full flag set.
+          args: ["mini", "-dir=/data", "-s3.port=9000",
+                 "-bucket=codeintel-shards",
+                 "-webdav=false", "-vector=false", "-mq.broker=false",
+                 "-admin.ui=false", "-s3.port.iceberg=0", "-s3.port.lance=0",
+                 "-master.telemetry=false"]
+          env:
+            # SeaweedFS seeds the initial S3 account from these at startup.
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3-secrets
+                  key: s3-access-key
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3-secrets
+                  key: s3-secret-key
+          ports:
+            - containerPort: 9000
+              name: s3
+            - containerPort: 9333
+              name: master
+          livenessProbe:
+            httpGet:
+              path: /cluster/status
+              port: master
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /cluster/status
+              port: master
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 1Gi
+              cpu: 1000m
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: seaweedfs-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  type: ClusterIP           # in-cluster consumers only
+  selector:
+    app.kubernetes.io/name: seaweedfs
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+---
+# Backup CronJob — restic snapshot of the S3 data volume to a separate PVC
+# (7-day retention, dedup + encryption). Replaces the old s3sync bucket-mirror
+# CronJob. Data is derived → disaster recovery only. Mounts the SAME data PVC
+# read-only (RWO = single-node attach; single-node cluster, so concurrent
+# mount with the server pod is fine).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: seaweedfs-backup
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  schedule: "0 4 * * *"     # 04:00 UTC — after postgres-backup (03:15)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  if [ ! -f /repo/config ]; then restic init; fi
+                  restic backup /source
+                  restic forget --keep-daily 7 --prune
+                  echo "seaweedfs-backup done"
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: /repo
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: seaweedfs-s3-secrets
+                      key: restic-password
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: repo
+                  mountPath: /repo
+          volumes:
+            - name: source
+              persistentVolumeClaim:
+                claimName: seaweedfs-data
+            - name: repo
+              persistentVolumeClaim:
+                claimName: seaweedfs-backups
