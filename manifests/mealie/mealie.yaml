@@ -1,0 +1,91 @@
+# Mealie — recipe manager, meal planner, shopping lists (mealie-recipes/mealie).
+# Port registry: 30128 -> 9000. PVC /app/data (SQLite default — sufficient for
+# 1-20 users per upstream). First run: onboarding page creates the admin account
+# (no preset creds). AI import is optional via an OpenAI-compatible endpoint
+# (NInfer qualifies). AGPL-3.0. Image on GHCR (Docker Hub repo is gone).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mealie
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: mealie
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mealie
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mealie
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mealie
+          image: ghcr.io/mealie-recipes/mealie:v3.33.0
+          ports:
+            - containerPort: 9000
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mealie-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mealie-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: mealie
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mealie
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: mealie
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: mealie
+  ports:
+    - name: http
+      port: 9000
+      targetPort: http
+      nodePort: 30128

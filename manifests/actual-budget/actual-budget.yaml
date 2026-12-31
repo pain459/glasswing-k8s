@@ -1,0 +1,92 @@
+# Actual Budget — envelope budgeting (YNAB methodology), MIT, best-UX finance app.
+# Port registry: 30129 -> 5006. PVC /data (SQLite per budget + server config,
+# end-to-encryption: server stores ciphertext only). First run: setup wizard in
+# the UI creates the account. Clients (desktop/mobile) connect to the NodePort
+# URL for sync. Recreate (RWO PVC). Docker Hub tags are versioned WITHOUT the
+# "v" prefix (26.12.0, not v26.12.0) — GitHub releases use the prefix.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: actual-budget
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: actual-budget
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: actual-budget
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: actual-budget
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: actual-budget
+          image: actualbudget/actual-server:26.12.0
+          ports:
+            - containerPort: 5006
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: actual-budget-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: actual-budget-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: actual-budget
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: actual-budget
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: actual-budget
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: actual-budget
+  ports:
+    - name: http
+      port: 5006
+      targetPort: http
+      nodePort: 30129

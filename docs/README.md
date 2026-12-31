@@ -63,13 +63,16 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30124 | sudokui | http://192.168.68.62:30124 |
 | 30126 | seaweedfs | http://192.168.68.62:30126 |
 | 30127 | gamenest (LAN party games) | http://192.168.68.62:30127 |
+| 30128 | mealie (recipes) | http://192.168.68.62:30128 |
+| 30129 | actual-budget (finance) | http://192.168.68.62:30129 |
+| 30130 | vaultwarden (passwords) | http://192.168.68.62:30130 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
 **hostNetwork (no NodePort):** dagu — workflow scheduler, UI on
 `http://192.168.68.62:30125` (basic auth: admin + sealed password). PVC dagu-data 5Gi.
 DAG definitions ship via ConfigMap `dagu-dags` (gitOps source of truth).
 
-**Next app port: 30128.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
+**Next app port: 30131.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
 open-notebook-mcp `:8000`, ninfer `:8080` (accessed via the gateway), dreaming
 (Dagu DAG `dreaming` triggers a k8s Job rendered from the dagu-dags ConfigMap

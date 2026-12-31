@@ -63,7 +63,7 @@ registry is in [README.md](README.md). **Homarr `:30101`** = the service
 directory (dashboard; board state in the `homarr-appdata` PVC).
 
 Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
-`:30118` is HELM-managed (not Flux). **Next app port: 30128.**
+`:30118` is HELM-managed (not Flux). **Next app port: 30131.**
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
 `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
