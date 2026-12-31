@@ -159,11 +159,6 @@ data:
             href: http://192.168.68.62:30118
             description: Cluster UI (bearer-token login)
             siteMonitor: http://192.168.68.62:30118
-        - Uptime Kuma:
-            icon: /icons/heart-pulse.svg
-            href: http://192.168.68.62:30100
-            description: Availability Monitoring
-            siteMonitor: http://192.168.68.62:30100
 
     - Observability:
         - Grafana:
@@ -181,13 +176,40 @@ data:
             href: http://192.168.68.62:30112
             description: Alert Routing
             siteMonitor: http://192.168.68.62:30112/-/healthy
+        - Uptime Kuma:
+            icon: /icons/heart-pulse.svg
+            href: http://192.168.68.62:30100
+            description: Availability Monitoring
+            siteMonitor: http://192.168.68.62:30100
 
-    - Media:
-        - Plex:
-            icon: /icons/plex.svg
-            href: http://192.168.68.62:30102
-            description: Movies, TV, Documentaries and Home Videos
-            siteMonitor: http://192.168.68.62:30102/identity
+    - AI:
+        - Open WebUI:
+            icon: /icons/chat-outline.svg
+            href: http://192.168.68.62:30116
+            description: Chat UI — Local LLM Gateway (NInfer models)
+            siteMonitor: http://192.168.68.62:30116
+        - MCP Gateway:
+            icon: /icons/api.svg
+            href: http://192.168.68.62:30105
+            description: Unified MCP Endpoint — All Tool Servers (UI + Playground at /ui)
+            siteMonitor: http://192.168.68.62:30105/ui
+
+    - Research:
+        - Open Notebook:
+            icon: /icons/notebook.svg
+            href: http://192.168.68.62:30103
+            description: Research Notebook — Sources, Notes and Podcasts
+            siteMonitor: http://192.168.68.62:30103
+        - Memos:
+            icon: /icons/note-text-outline.svg
+            href: http://192.168.68.62:30117
+            description: Privacy-First Notes
+            siteMonitor: http://192.168.68.62:30117
+        - Enigma:
+            icon: /icons/puzzle-outline.svg
+            href: http://192.168.68.62:30114
+            description: Notes and Knowledge Base
+            siteMonitor: http://192.168.68.62:30114/api/health
 
     - Reading:
         - FreshRSS:
@@ -201,24 +223,12 @@ data:
             description: News Dashboard — Headlines, Tech, Cybersecurity
             siteMonitor: http://192.168.68.62:30122
 
-    - Research:
-        - Open Notebook:
-            icon: /icons/notebook.svg
-            href: http://192.168.68.62:30103
-            description: Research Notebook — Sources, Notes and Podcasts
-            siteMonitor: http://192.168.68.62:30103
-        - Memos:
-            icon: /icons/note-text-outline.svg
-            href: http://192.168.68.62:30117
-            description: Privacy-First Notes
-            siteMonitor: http://192.168.68.62:30117
-
-    - Agents:
-        - MCP Gateway:
-            icon: /icons/api.svg
-            href: http://192.168.68.62:30105
-            description: Unified MCP Endpoint — All Tool Servers (UI + Playground at /ui)
-            siteMonitor: http://192.168.68.62:30105/ui
+    - Media:
+        - Plex:
+            icon: /icons/plex.svg
+            href: http://192.168.68.62:30102
+            description: Movies, TV, Documentaries and Home Videos
+            siteMonitor: http://192.168.68.62:30102/identity
     - Utilities:
         - CyberChef:
             icon: /icons/chef-hat.svg
@@ -245,11 +255,8 @@ data:
             href: http://192.168.68.62:30113
             description: Collaborative Whiteboard
             siteMonitor: http://192.168.68.62:30113
-        - Enigma:
-            icon: /icons/puzzle-outline.svg
-            href: http://192.168.68.62:30114
-            description: Notes and Knowledge Base
-            siteMonitor: http://192.168.68.62:30114/api/health
+
+    - Games:
         - Patzer:
             icon: /icons/chess-knight.svg
             href: http://192.168.68.62:30123
@@ -260,13 +267,6 @@ data:
             href: http://192.168.68.62:30124
             description: Sudoku PWA
             siteMonitor: http://192.168.68.62:30124
-
-    - AI:
-        - Open WebUI:
-            icon: /icons/chat-outline.svg
-            href: http://192.168.68.62:30116
-            description: Chat UI — Local LLM Gateway (NInfer models)
-            siteMonitor: http://192.168.68.62:30116
 
     - Development:
         - JupyterLab:
