@@ -67,6 +67,7 @@ data:
       max_attempts: 3
       max_concurrent_repo_workers: 2
       max_concurrent_workers: 16
+      max_job_failures: 3
       s3_corpus_sync: true
       shallow_depth: 2000
       sweeper_sec: 30
