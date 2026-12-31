@@ -1,9 +1,0 @@
----
-# Homepage settings — Kubernetes edition.
-# https://gethomepage.dev/configs/settings/
-
-theme: dark
-
-background: transparent
-
-headerStyle: clean

@@ -13,8 +13,6 @@ Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder*
 - `manifests/` — Kubernetes manifests for workloads (source of truth; **FluxCD syncs everything under here**)
 - `helm/` — Bootstrap infra: Helm values + non-manifest source files (NOT synced by Flux — keep out of `manifests/`)
   - `helm/monitoring/loki-values.yaml` — Loki Helm values
-  - `helm/homepage/config/` — Homepage config source; `scripts/gen-homepage-configmap.sh` compiles these into `manifests/homepage/homepage-configmap.yaml` (which Flux syncs)
-  - `helm/homepage/icons/` — Local MDI icons; `scripts/gen-homepage-icons.sh` downloads icons referenced as `/icons/<name>.svg` in services.yaml and generates `manifests/homepage/homepage-icons-configmap.yaml`. Icons are served locally because homepage's `mdi-*` names fetch from a CDN **in the browser** (offline-hostile)
 - `basic_ninfer/` — Standalone NInfer model runner (Docker Compose, runs alongside k8s)
 
 ## Install

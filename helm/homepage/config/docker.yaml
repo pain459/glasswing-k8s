@@ -1,4 +1,0 @@
----
-# Docker widget config — homepage v2 requires this file to exist.
-# docker.sock is mounted read-only; add widget entries here if wanted.
-# https://gethomepage.dev/configs/docker/

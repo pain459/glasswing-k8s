@@ -104,16 +104,13 @@ Retrieve / rotate / add SealedSecrets — full runbook: [secrets.md](secrets.md)
 kubectl get secret <name> -n <ns> -o jsonpath='{.data.<key>}' | base64 -d
 ```
 
-## Homepage (service directory)
+## Homarr (service directory / dashboard)
 
-Add an entry to `helm/homepage/config/services.yaml` (icon: `/icons/<mdi-name>.svg`),
-then compile + apply:
-```bash
-bash scripts/gen-homepage-icons.sh && bash scripts/gen-homepage-configmap.sh
-kubectl replace -f manifests/homepage/homepage-icons-configmap.yaml
-kubectl replace -f manifests/homepage/homepage-configmap.yaml
-kubectl rollout restart deployment/homepage -n glasswing
-```
+Homarr (`:30101`, `manifests/homarr/`) is the daily-driver dashboard; its board
+state lives in the `homarr-appdata` PVC (SQLite), NOT in git. Add services via
+the Homarr web UI (or its REST API at `/api` with an `apikey` header from
+`/manage/tools/api`). Icons resolve from Homarr's synced icon repositories
+(selfhst/icons, dashboard-icons) or an app's own favicon.
 
 ## Helm upgrades (chart fetch times out → local untar)
 

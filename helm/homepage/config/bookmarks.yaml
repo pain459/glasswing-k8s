@@ -1,5 +1,0 @@
----
-# Bookmarks — homepage v2 requires this file to exist (seeds a skeleton on
-# first run, which fails on a read-only ConfigMap mount). Keep it present but
-# empty; add bookmark groups below if ever wanted.
-# https://gethomepage.dev/configs/bookmarks

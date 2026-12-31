@@ -24,7 +24,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 - **GitOps:** FluxCD 2.10.2 syncs `manifests/` from `origin/main`. Committed
   manifests are the source of truth — uncommitted cluster edits get overwritten.
 - **Access:** NodePort only (`http://192.168.68.62:<port>`). Service directory:
-  Homepage `:30101`. Monitoring: Grafana `:30110`.
+  Homarr `:30101`. Monitoring: Grafana `:30110`.
 - **Gateway:** agentgateway v1.8.1 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
   6 targets / 99 tools) + LLM (`/v1`) + embeddings.
 - **Data:** shared CloudNativePG cluster `glasswing-postgres` for all systems;
@@ -37,7 +37,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | Port | Service | Access |
 |---|---|---|
 | 30100 | uptime-kuma | http://192.168.68.62:30100 |
-| 30101 | **homepage** (service directory) | http://192.168.68.62:30101 |
+| 30101 | **homarr** (service directory / dashboard) | http://192.168.68.62:30101 |
 | 30102 | plex (hostNetwork; also 32400 + GDM UDP 32414) | http://192.168.68.62:30102 |
 | 30103 | open-notebook web | http://192.168.68.62:30103 |
 | 30104 | open-notebook API | http://192.168.68.62:30104 |

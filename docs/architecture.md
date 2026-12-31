@@ -36,7 +36,7 @@ reconciles `manifests/` from `origin/main` (poll 1m, reconcile 5m, prune=true).
   implicit kustomization that includes every `manifests/**/*.yaml` (subdir
   manifests auto-include).
 - **`helm/` = bootstrap infra** — Helm values + non-manifest source files
-  (homepage config/icons sources, monitoring values). NOT Flux-synced.
+  (monitoring values). NOT Flux-synced.
 - **Bootstrap infra** = numbered idempotent scripts (`scripts/00-preflight` …
   `13-install-flux`, driven by `scripts/install.sh`, shared config in
   `scripts/lib.sh`). Helm-managed releases (kps, loki, promtail, traefik,
@@ -59,11 +59,11 @@ reconciles `manifests/` from `origin/main` (poll 1m, reconcile 5m, prune=true).
 
 **NodePort only** — no DNS/ingress (rejected as unsustainable for ~100 services).
 kube-proxy serves NodePorts on the node IP (`192.168.68.62`). The full port
-registry is in [README.md](README.md). **Homepage `:30101`** = the service
-directory (k8s services only, local icons via the homepage-icons ConfigMap).
+registry is in [README.md](README.md). **Homarr `:30101`** = the service
+directory (dashboard; board state in the `homarr-appdata` PVC).
 
 Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
-`:30118` is HELM-managed (not Flux). **Next app port: 30126.**
+`:30118` is HELM-managed (not Flux). **Next app port: 30127.**
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
 `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
@@ -181,7 +181,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | Service | Manifest | Type | Notes |
 |---|---|---|---|
 | uptime-kuma | `manifests/uptime-kuma/` | Deployment | :30100 |
-| homepage | `manifests/homepage/` | Deployment | :30101; service directory |
+| homarr | `manifests/homarr/` | Deployment | :30101; service directory / dashboard; PVC `homarr-appdata` (board state) |
 | plex | `manifests/plex/` | StatefulSet | :30102; hostNetwork; CPU-only; hostPath `/mnt/cold/media` (ro) |
 | open-notebook | `manifests/open-notebook/` | Deployment + SurrealDB StatefulSet | :30103 web / :30104 API |
 | open-notebook-mcp | `manifests/open-notebook-mcp/` | Deployment | ClusterIP :8000; gateway target |
@@ -277,8 +277,8 @@ retired 2026-12-31) + ninfer-direct fallback. Worker source:
 1. `manifests/<service>/<service>.yaml` in the `glasswing` ns.
 2. NodePort from the registry; PVCs local-path; hostPath for host data; GPU via
    `nvidia.com/gpu` limit.
-3. Homepage entry (`helm/homepage/config/services.yaml` + icon
-   `/icons/<mdi>.svg` via `scripts/gen-homepage-icons.sh`).
+3. Homarr entry: board state lives in the `homarr-appdata` PVC (web UI or REST
+   API), not git; icons resolve from Homarr's synced icon repositories.
 4. Commit + push → Flux syncs.
 5. Custom `glasswing/*` images: docker-store → import into containerd (or push to
    a registry stack once migrated).
@@ -294,7 +294,7 @@ retired 2026-12-31) + ninfer-direct fallback. Worker source:
 | Loki | 7.8.0 |
 | Promtail | 6.17.1 |
 | FluxCD | 2.10.2 |
-| homepage | v2.9.1 |
+| homarr | v2.17.1 |
 | kubeseal | 0.41.2 |
 | agentgateway | v1.8.1 |
 | CNPG | 1.31.0 (chart 0.30.0) |
