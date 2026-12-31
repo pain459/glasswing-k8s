@@ -1,5 +1,7 @@
 # glasswing-k8s
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 Project Glasswing on Kubernetes — single-node kubeadm cluster on **pathfinder** (192.168.68.62).
 
 ## Contents
@@ -114,3 +116,11 @@ make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs
   ignores `LABEL_VALUE`, so a unique label KEY is what filters.)
   To add a dashboard: drop a ConfigMap labeled `glasswing_dashboard` into
   `manifests/monitoring/` and commit — Flux syncs it, the sidecar provisions it.
+
+## License
+
+[MITNC-1.1](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE) — MIT + No Capture:
+MIT-style rights (use, modify, distribute, sell) with text-and-data-mining rights
+reserved against AI labs that capture public knowledge and then restrict public
+research. Source-available (shown as `Other` on GitHub), not OSI open source.
+See [LICENSE](LICENSE).
