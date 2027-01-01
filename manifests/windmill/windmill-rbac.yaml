@@ -1,0 +1,51 @@
+# Windmill RBAC — the windmill worker triggers k8s Jobs for the `dreaming`
+# automation (script f/automation/dreaming renders the Job template and
+# `kubectl create`s it; kubectl is downloaded to the worker's cache PVC on
+# first run). Least privilege, same rules as the retired dagu-job-trigger:
+# jobs lifecycle + pod/log reads, scoped to the glasswing namespace.
+# In-cluster SA config (KUBERNETES_SERVICE_HOST + projected token) authenticates
+# kubectl automatically inside the worker pod.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: windmill-sa
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: worker
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: windmill-job-trigger
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: worker
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: windmill-job-trigger
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: worker
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: windmill-job-trigger
+subjects:
+  - kind: ServiceAccount
+    name: windmill-sa
+    namespace: glasswing

@@ -112,6 +112,7 @@ spec:
         app.kubernetes.io/name: windmill
         app.kubernetes.io/component: worker
     spec:
+      serviceAccountName: windmill-sa
       securityContext:
         seccompProfile: { type: RuntimeDefault }
       containers:
