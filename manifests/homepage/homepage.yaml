@@ -1,0 +1,259 @@
+# Homepage (gethomepage) — declarative start page / launcher dashboard.
+# Port registry: 30137 -> 3000. REPLACES Homarr (declarative YAML ConfigMap,
+# git-managed — no UI-built boards, no SQLite, no receipt/cache quirk). Each app
+# in the stack is a launcher tile in services.yaml; edit the ConfigMap in git ->
+# Flux applies -> tiles appear (no manual clicks). GOA: stateless (config =
+# ConfigMap, no PVC/DB). HOMEPAGE_ALLOWED_HOSTS required for non-localhost access.
+# Icons: homarr-labs/dashboard-icons CDN (always available). Optional widgets
+# (search/resources) in widgets.yaml. kubernetes.yaml + docker.yaml empty (manual
+# services — no auto-discovery needed for a fixed homelab).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homepage
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homepage
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homepage
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: homepage
+          image: ghcr.io/gethomepage/homepage:v2.11.0
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            # Required for non-localhost access (host validation). Include the
+            # NodePort host + the pod IP (the k8s probe uses the pod IP).
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: HOMEPAGE_ALLOWED_HOSTS
+              value: "$(MY_POD_IP):3000,192.168.68.62:30137,192.168.68.62"
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: config, mountPath: /app/config }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /api/healthcheck, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: { path: /api/healthcheck, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet: { path: /api/healthcheck, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: config
+          configMap:
+            name: homepage-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage-config
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homepage
+data:
+  settings.yaml: |
+    title: Glasswing
+    theme: dark
+    language: en
+    base: path
+    iconStyle: outline
+  kubernetes.yaml: |
+    mode: local
+  docker.yaml: ""
+  bookmarks.yaml: |
+    - Git:
+        - Glasswing-k8s:
+            - abbr: GH
+              href: https://github.com/pain459/glasswing-k8s
+  widgets.yaml: |
+    - search:
+        provider: duckduckgo
+        target: _blank
+    - resources:
+        backend: resources
+        expanded: true
+        cpu: true
+        memory: true
+        network: default
+        disk: /
+  services.yaml: |
+    - Monitoring:
+        - Grafana:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg
+            href: http://192.168.68.62:30110
+            description: Dashboards, logs, alerts
+            widget:
+              type: grafana
+              url: http://192.168.68.62:30110
+        - Prometheus:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg
+            href: http://192.168.68.62:30111
+            description: Metrics
+        - Alertmanager:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alertmanager.svg
+            href: http://192.168.68.62:30112
+            description: Alerts
+        - Uptime Kuma:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/uptime-kuma.svg
+            href: http://192.168.68.62:30100
+            description: Uptime monitoring
+        - Headlamp:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/headlamp.svg
+            href: http://192.168.68.62:30118
+            description: Kubernetes UI
+        - Windmill:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/windmill.svg
+            href: http://192.168.68.62:30132
+            description: Scripts / workflows
+    - Productivity:
+        - Karakeep:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/karakeep.svg
+            href: http://192.168.68.62:30134
+            description: Bookmarks / read-later + AI tags
+        - Paperless-ngx:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/paperless-ngx.svg
+            href: http://192.168.68.62:30135
+            description: Document archive + OCR
+        - Vikunja:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/vikunja.svg
+            href: http://192.168.68.62:30136
+            description: Tasks / todo / kanban
+        - Mealie:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/mealie.svg
+            href: http://192.168.68.62:30128
+            description: Recipes / meal planner
+        - Actual Budget:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/actual-budget.svg
+            href: http://192.168.68.62:30129
+            description: Household budget
+        - Vaultwarden:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/vaultwarden.svg
+            href: http://192.168.68.62:30130
+            description: Passwords
+        - Memos:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/memos.svg
+            href: http://192.168.68.62:30117
+            description: Quick notes
+        - FreshRSS:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/freshrss.svg
+            href: http://192.168.68.62:30121
+            description: RSS reader
+        - Glance:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/glance.svg
+            href: http://192.168.68.62:30122
+            description: News / feeds dashboard
+    - AI:
+        - Open WebUI:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/open-webui.svg
+            href: http://192.168.68.62:30116
+            description: Private AI chat
+        - MCP Gateway:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/openai.svg
+            href: http://192.168.68.62:30105/ui
+            description: MCP / LLM gateway UI
+        - Hindsight:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/hindsight.svg
+            href: http://192.168.68.62:30133
+            description: Agent memory control plane
+    - Media:
+        - Plex:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/plex.svg
+            href: http://192.168.68.62:30102
+            description: Media server
+        - SeaweedFS:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/seaweedfs.svg
+            href: http://192.168.68.62:30126
+            description: S3 object storage
+    - Dev Tools:
+        - CloudBeaver:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cloudbeaver.svg
+            href: http://192.168.68.62:30120
+            description: Database UI
+        - JupyterLab:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/jupyter.svg
+            href: http://192.168.68.62:30115
+            description: Notebooks
+        - CyberChef:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cyberchef.svg
+            href: http://192.168.68.62:30106
+            description: Data conversion
+        - IT Tools:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/it-tools.svg
+            href: http://192.168.68.62:30107
+            description: Dev utilities
+        - Excalidraw:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/excalidraw.svg
+            href: http://192.168.68.62:30113
+            description: Whiteboard
+        - Stirling PDF:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/stirling-pdf.svg
+            href: http://192.168.68.62:30109
+            description: PDF toolbox
+        - Meilisearch:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/meilisearch.svg
+            href: http://192.168.68.62:30131
+            description: Full-text search
+        - Codeintel:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/codeintel.svg
+            href: http://192.168.68.62:30119
+            description: Code intelligence
+    - Games:
+        - GameNest:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gamenest.svg
+            href: http://192.168.68.62:30127
+            description: LAN party games
+        - Patzer:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/patzer.svg
+            href: http://192.168.68.62:30123
+            description: Chess
+        - SudokUI:
+            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sudokui.svg
+            href: http://192.168.68.62:30124
+            description: Sudoku
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homepage
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: homepage
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: homepage
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30137

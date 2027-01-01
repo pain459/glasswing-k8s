@@ -73,6 +73,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30134 | karakeep (bookmarks / read-later + AI tags) | http://192.168.68.62:30134 |
 | 30135 | paperless (document archive + OCR) | http://192.168.68.62:30135 |
 | 30136 | vikunja (tasks / todo / kanban) | http://192.168.68.62:30136 |
+| 30137 | homepage (declarative start page / launcher) | http://192.168.68.62:30137 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
 **hostNetwork (no NodePort):** — none since 2027-01-01. **Dagu deprecated**: the
@@ -80,7 +81,7 @@ workflow scheduler moved entirely to **windmill** (cron triggers in the `glasswi
 workspace; UI `http://192.168.68.62:30132`). All three former DAGs (dreaming,
 check-updates, stack-health-check) are windmill cron triggers now.
 
-**Next app port: 30137.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
+**Next app port: 30138.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
 ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent memory
 engine — native MCP `/mcp`; replaced open-notebook 2027-01-01; reuses CNPG
