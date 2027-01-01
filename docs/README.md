@@ -72,7 +72,9 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 
 **hostNetwork (no NodePort):** dagu — workflow scheduler, UI on
 `http://192.168.68.62:30125` (basic auth: admin + sealed password). PVC dagu-data 5Gi.
-DAG definitions ship via ConfigMap `dagu-dags` (gitOps source of truth).
+DAG definitions ship via ConfigMap `dagu-dags` (gitOps source of truth). Since
+2027-01-01 dagu owns ONLY the `dreaming` DAG (k8s Job orchestration); the former
+check-updates + stack-health-check DAGs moved to windmill cron triggers.
 
 **Next app port: 30133.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,

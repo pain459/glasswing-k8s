@@ -1,9 +1,9 @@
 # Dagu DAG definitions — gitOps source of truth (mounted read-only at /dags).
-# Fresh k8s-native DAGs; the decommissioned compose-pool DAGs (docker/Infisical-based)
-# were NOT carried over. Add new workflows here as k8s keys (no "/" in keys).
-# Probes use in-cluster service DNS (<svc>.<ns>.svc:<port>) — the dagu pod runs
-# with dnsPolicy ClusterFirstWithHostNet, so cluster DNS resolves; NodePorts via
-# localhost fail Host-header validation on some apps (-> 400).
+# 2027-01-01 CONSOLIDATION: stack-health-check + check-updates moved to WINDMILL
+# (cron triggers f/automation/* in the glasswing workspace — windmill UI shows
+# runs/logs/history). Dagu now owns ONLY `dreaming`, which uniquely needs k8s Job
+# orchestration (kubectl + dagu-sa RBAC). Add new workflows here only when they
+# need cluster access; plain script/schedule work goes to windmill.
 # NOTE: only .yaml/.yml keys are discovered as DAGs — the Job template below uses
 # a .tpl key (rendered by the dreaming DAG's trigger step; CronJob removed).
 apiVersion: v1
@@ -78,37 +78,6 @@ data:
               type: RuntimeDefault
           dnsPolicy: ClusterFirst
           terminationGracePeriodSeconds: 30
-  stack-health-check.yaml: |
-    # Stack health check — HTTP probes against the glasswing services
-    # via in-cluster service DNS.
-    name: stack-health-check
-    description: "HTTP health probes for glasswing services"
-
-    schedule:
-      - "0 */6 * * *"        # Every 6 hours
-    overlap_policy: skip
-
-    steps:
-      # NOTE: Dagu runs steps via /bin/sh (dash in this image) — POSIX only,
-      # no [[ ]] / =~ bash-isms. Parameter expansion ${v%%:*} / ${v##*:} is POSIX.
-      - id: probe_services
-        run: |
-          fail=0
-          for entry in \
-            "homarr.glasswing.svc:7575" "uptime-kuma.glasswing.svc:3001" \
-            "kps-grafana.monitoring.svc:80" "freshrss.glasswing.svc:80" \
-            "glance.glasswing.svc:8080" "cloudbeaver.glasswing.svc:8978" \
-            "patzer.glasswing.svc:8800" "sudokui.glasswing.svc:3000" \
-            "mcp-gateway.glasswing.svc:3000"; do
-            name="${entry%%:*}"; port="${entry##*:}"
-            code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://$name:$port/" || echo 000)
-            case "$code" in
-              2*|3*|401) echo "[OK]   $name -> HTTP $code" ;;
-              *) echo "[FAIL] $name -> HTTP $code"; fail=1 ;;
-            esac
-          done
-          exit $fail
-        timeout_sec: 120
   dreaming.yaml: |
     # Dreaming — agent memory consolidation (every 6 hours: 00:00/06:00/12:00/18:00 IST).
     # Dagu is the SOLE scheduler (the CronJob was removed — no duplicates).
@@ -157,104 +126,3 @@ data:
           echo "Timeout waiting for $JOB"
           exit 1
         timeout_sec: 5500
-  check-updates.sh: |
-    #!/usr/bin/env bash
-    # check-updates.sh — compare pinned app versions against upstream latest releases.
-    # CANONICAL COPY lives in this ConfigMap key (in-pod; runs weekly via the
-    # check-updates DAG, Mon 09:00 IST; on-demand:
-    #   kubectl exec deploy/dagu -n glasswing -- bash /dags/check-updates.sh).
-    # Host wrapper scripts/check-updates.sh kubectl-execs this (single source).
-    # Sources: GitHub releases/latest (tagged repos); Docker Hub latest-tag date
-    # fallback for tag-based repos (version unresolved -> CHECK-HUB). Unauthenticated
-    # GitHub API = 60 req/hr; set GITHUB_TOKEN to lift. Update APPS on version bumps.
-    set -uo pipefail
-    AUTH=()
-    [ -n "${GITHUB_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer $GITHUB_TOKEN")
-    norm() { echo "${1#v}"; }
-
-    APPS=(
-      "homarr|homarr-labs/homarr|v2.17.1"
-      "agentgateway|agentgateway/agentgateway|v1.9.0"
-      "uptime-kuma|louislam/uptime-kuma|2.5.14"
-      "open-webui|open-webui/open-webui|v0.14.3"
-      "memos|neosmemo/memos|26.11.3"
-      "glance|glanceapp/glance|v0.8.9"
-      "cyberchef|gchq/cyberchef|11.7.0"
-      "dagu|dagucloud/dagu|2.32.1"
-      "seaweedfs|chrislusf/seaweedfs|4.59"
-      "cloudbeaver|dbeaver/cloudbeaver|26.3.1"
-      "stirling-pdf|stirlingtools/Stirling-PDF|3.2.2"
-      "excalidraw|excalidraw/excalidraw|0.18.1"
-      "it-tools|corentinth/it-tools|2024.10.22-7ca5933"
-      "actual-budget|actualbudget/actual-server|26.12.0"
-      "enigma|boopboopboop/enigma|1.6.0"
-      "vaultwarden|vaultwarden/server|1.38.0"
-      "mealie|mealie-recipes/mealie|v3.33.0"
-      "patzer|sikamikanikobg/patzer|7.51.0"
-      "headlamp|headlamp-k8s/headlamp|0.47.0"
-      "cloudnative-pg|cloudnative-pg/cloudnative-pg|1.31.0"
-      "loki|grafana/loki|3.6.21"
-      "grafana-kps|prometheus-community/kube-prometheus-stack|96.13.1"
-      "prometheus|prometheus/prometheus|"
-      "alertmanager|prometheus/alertmanager|"
-      "traefik|traefik/traefik|"
-      "restic|restic/restic|0.20.0"
-      "surrealdb|surrealdb/surrealdb|v2"
-      "freshrss|FreshRSS/FreshRSS|1.31.1"
-      "open-notebook|lfnovo/open_notebook|v1-latest"
-      "TEI|huggingface/text-embeddings-inference|cpu-1.10.1"
-    )
-
-    printf "%-18s %-24s %-24s %-12s %s\n" APP PINNED LATEST PUBLISHED STATE
-    for entry in "${APPS[@]}"; do
-      app="${entry%%|*}"; rest="${entry#*|}"; repo="${rest%%|*}"; pinned="${rest#*|}"
-      resp=$(curl -s -m 15 "${AUTH[@]}" "https://api.github.com/repos/${repo}/releases/latest" 2>/dev/null || echo '{}')
-      tag=$(echo "$resp" | jq -r '.tag_name // empty' 2>/dev/null)
-      date=$(echo "$resp" | jq -r '.published_at // empty' 2>/dev/null | cut -c1-10)
-      if [ -z "$tag" ]; then
-        hdate=$(curl -s -m 15 "https://hub.docker.com/v2/repositories/${repo}/tags/latest" 2>/dev/null | jq -r '.last_updated // empty' | cut -c1-10)
-        if [ -n "$hdate" ]; then
-          printf "%-18s %-24s %-24s %-12s %s\n" "$app" "${pinned:-?}" "(tag-based)" "$hdate" "CHECK-HUB"
-          continue
-        fi
-        printf "%-18s %-24s %-24s %-12s %s\n" "$app" "${pinned:-?}" "?" "?" "UNKNOWN"
-        continue
-      fi
-      if [ -n "$pinned" ] && [ "$pinned" != "latest" ] && [ "$(norm "$tag")" = "$(norm "$pinned")" ]; then
-        printf "%-18s %-24s %-24s %-12s %s\n" "$app" "$pinned" "$tag" "$date" "current"
-      else
-        printf "%-18s %-24s %-24s %-12s %s\n" "$app" "${pinned:-?}" "$tag" "$date" "UPDATE"
-      fi
-    done
-  check-updates.yaml: |
-    # Weekly app update audit — compares pinned versions against upstream latest
-    # (scripts canonical copy: the check-updates.sh key in THIS ConfigMap) and
-    # posts a dated Run note to the glasswing-k8s Open Notebook notebook.
-    # Schedule is IST (Dagu TZ = Asia/Kolkata, see dagu.yaml). On-demand:
-    #   Dagu UI -> check-updates -> Run, or kubectl exec the script directly.
-    name: check-updates
-    description: "Weekly app update audit -> Open Notebook Run note"
-
-    schedule:
-      - "0 9 * * 1"          # Monday 09:00 IST (Dagu TZ = Asia/Kolkata)
-    overlap_policy: skip
-
-    steps:
-      # SINGLE self-contained step (dash /bin/sh — POSIX only; jq -n is POSIX-safe).
-      - id: audit_and_report
-        run: |
-          bash /dags/check-updates.sh > /tmp/check-updates.txt 2>&1 || true
-          cat /tmp/check-updates.txt
-          UPDATES=$(grep -c 'UPDATE$' /tmp/check-updates.txt || true)
-          CURRENT=$(grep -c 'current$' /tmp/check-updates.txt || true)
-          NOTEBOOK="notebook:r1ojg0b0vajqpeq2kd6u"   # glasswing-k8s notebook
-          TITLE="Run - $(date +%Y-%m-%d) - check-updates"
-          CONTENT="$(printf '## Update audit - %s\n\n```\n%s\n```\n\n## Summary\n\n- Updates available: %s\n- Current: %s\n- Source: scripts/check-updates.sh (GitHub releases + Docker Hub fallback)\n- Action: bump manifests image tags; Flux applies on commit.' \
-            "$(date +%Y-%m-%d)" "$(cat /tmp/check-updates.txt)" "$UPDATES" "$CURRENT")"
-          curl -sf -m 30 -X POST "http://open-notebook.glasswing.svc:5055/api/notes" \
-            -H "Authorization: Bearer $OPEN_NOTEBOOK_PASSWORD" \
-            -H "Content-Type: application/json" \
-            -d "$(jq -n --arg t "$TITLE" --arg c "$CONTENT" --arg n "$NOTEBOOK" '{title:$t,content:$c,note_type:"ai",notebook_id:$n}')" \
-            && echo "Note posted: $TITLE" || echo "WARN: note POST failed"
-          echo "Summary: ${UPDATES} updates available, ${CURRENT} current"
-        timeout_sec: 300

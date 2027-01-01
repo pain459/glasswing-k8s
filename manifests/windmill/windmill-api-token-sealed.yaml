@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: windmill-api-token
+  namespace: glasswing
+spec:
+  encryptedData:
+    token: AgAEnP0d9fPjKx9wUQxBsV0gIdinRLz1Kw3RVSreFRNRvA0T7ik2ERYkgrQ3PxVYBaAiljuwurVmq71Hsoctr7gX6tV3u6ACAGR9domZveel5xxWeAVlB0nsM8Z+LgGoEqnBYGpnmItew3NKPQa2zJ32SeIkTQqvbMjAt0vONY0hm7pY2d/RTi8W+G+oj4TisjC5BUnzMTCNQD0v589MMoGgJpRI1GnMWW5H4MItLh/oq7BWU5AMNimpMqAgNNrHDmJOMqJbXL5whNOT57EIiBQWx0UkEyoI+qXgy2UGdDeJYGGbRAMyoUsj//nyS1iEc3teVb63wqd2mVqG/jTHIWXP4ky+SBDTRxzLy6EvUZ037/3bXoEaZFE/f9hLtlk5X4xh4IySUaPrRniWrTguWWOJhBsseBJro+A6iw4bA0Ext2jYdM6UB9JWpvBbPAoANgCislVAJUX2UGJ9cqIxHgq0uEY9/11keGorM+wsAUelf80WgM6Sw38/a4k99Gm8CTQfd3e15HhEEFAbH/f4BCun8dLI73L5n0TUbc7LEjj84jpBv465k+ZMmFpQd130CrXebDAjpGjdvvCNBu4eT/9Es1ddI1XK+PJ1r3j7wOC1JCDQ+K5I+NSCsVALFrcjUav8pPPR5TfSNe+/QmQ4GBn2sjsmUEYv1ISHGWXDGXPfMnkZaHWMo99wTF5Oly3Z40Vx9N8tNxxt5ZJs/UPnuGHJo+z+o8G4TQ09doDZnuqO/A==
+  template:
+    metadata:
+      name: windmill-api-token
+      namespace: glasswing
+    type: Opaque

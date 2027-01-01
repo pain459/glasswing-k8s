@@ -199,18 +199,21 @@ Modes: `DREAM_MODE=full | dry-run | plan-only`. Control notebook: `dreaming`
 (Dream State + Dream Log). Inference: agentgateway (canonical LLM path; LiteLLM
 retired 2026-12-31) + ninfer-direct fallback.
 
-## App update audit (check-updates Dagu DAG)
+## App update audit (windmill — consolidated from Dagu 2027-01-01)
 
-Weekly (`0 9 * * 1`, Mon 09:00 IST). The Dagu DAG `check-updates`
-(`manifests/dagu/dagu-dags-configmap.yaml`) runs `check-updates.sh` (a key in the
-same ConfigMap — bash+jq; compares pinned versions vs GitHub releases/latest with a
-Docker Hub fallback for tag-based repos) and posts a dated Run note
-(`Run - YYYY-MM-DD - check-updates`) to the glasswing-k8s notebook. On-demand:
-Dagu UI → DAG `check-updates` → Run, or `bash scripts/check-updates.sh` (host
-wrapper kubectl-exec'ing the in-pod script). `GITHUB_TOKEN` (reused codeintel PAT)
-lifts the GitHub 60/hr limit. `CHECK-HUB`/`UNKNOWN` rows = tag-based repos or no
-GitHub releases — check Docker Hub manually. Bump image tags in `manifests/` after
-reading a report; Flux applies on commit.
+Weekly (Mon 09:00 IST, cron trigger `f/automation/mon-check-updates`). Owned by
+**windmill** (workspace `glasswing`, script `f/automation/check-updates` — bash;
+compares pinned versions vs GitHub releases/latest with a Docker Hub fallback for
+tag-based repos) and posts a dated Run note (`Run - YYYY-MM-DD - check-updates`)
+to the glasswing-k8s notebook. Secrets come from windmill workspace variables
+(`f/automation/GITHUB_TOKEN`, `f/automation/OPEN_NOTEBOOK_PASSWORD`), fetched at
+runtime via the job's `WM_TOKEN`. On-demand: windmill UI `http://192.168.68.62:30132`
+→ Scripts → `f/automation/check-updates` → Run, or `bash scripts/check-updates.sh`
+(host wrapper triggering the windmill API with the `windmill-api-token` secret).
+`CHECK-HUB`/`UNKNOWN` rows = tag-based repos or no GitHub releases — check Docker
+Hub manually. Bump image tags in `manifests/` after reading a report; Flux applies
+on commit. The six-hourly HTTP health probe moved with it (windmill cron trigger
+`f/automation/six-hourly-health` → script `f/automation/stack-health-check`).
 
 ## Verify an MCP endpoint (gateway handshake)
 

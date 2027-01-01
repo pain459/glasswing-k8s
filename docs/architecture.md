@@ -192,6 +192,8 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | jupyterlab | `manifests/jupyterlab/` | Deployment | :30115; Recreate + PVC |
 | open-webui | `manifests/open-webui/` | Deployment | :30116; chat UI → LLM gateway |
 | memos | `manifests/memos/` | Deployment | :30117; SQLite PVC |
+| meilisearch | `manifests/meilisearch/` | Deployment | :30131; index PVC 2Gi |
+| windmill | `manifests/windmill/` | Deployment (server+worker) | :30132; owns cron automation (check-updates, stack-health-check) since 2027-01-01 |
 | codeintel | `manifests/codeintel/` | Rendered from chart | :30119; mcp×2, controlplane×2, executor, zoekt, job-exporter |
 | browser-mcp | `manifests/browser-mcp/` | Deployment | ClusterIP :8931; gateway-only |
 | dbhub | `manifests/dbhub/` | Deployment | ClusterIP :8080; gateway-only |
