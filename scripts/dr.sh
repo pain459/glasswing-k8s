@@ -9,18 +9,20 @@
 # Usage: scripts/dr.sh <command> [args]
 #
 # Commands:
-#   list                  — list available backups (restic snapshots + etcd snapshot)
+#   list                  — list backups (restic snapshots + restorable PVC dirs + etcd snapshot)
 #   verify                — verify integrity (restic check + etcd snapshot status)
-#   restore-all           — restore ALL PVC data (restic -> /opt/local-path-provisioner)
-#   restore-pvc <pvc>     — restore ONE app PVC's data (bridges PV uuid on rebuild)
+#   restore-all [--dry-run] — restore ALL PVC data (restic -> /opt/local-path-provisioner)
+#   restore-pvc <pvc> [--dry-run] — restore ONE app PVC (bridges PV uuid on rebuild)
 #   restore-etcd          — restore the etcd snapshot (cluster state, runtime)
 #   restore-postgres <db> [dump] — restore a Postgres tenant (pg_dump -> pg_restore)
 #   rebuild               — full DR: restore-all + restore-etcd + print rebuild guide
 #
+# --dry-run lists what WOULD be restored (restic ls) without writing.
+#
 # Examples:
 #   scripts/dr.sh list
-#   scripts/dr.sh verify
-#   scripts/dr.sh restore-pvc memos-data
+#   scripts/dr.sh restore-pvc memos-data --dry-run   # preview
+#   scripts/dr.sh restore-pvc memos-data             # restore
 #   scripts/dr.sh restore-etcd
 #   scripts/dr.sh restore-postgres hindsight
 #   scripts/dr.sh rebuild
@@ -82,6 +84,16 @@ pvc_hostpath_dir() {
 cmd_list() {
   info "=== restic snapshots (PVC data) ==="
   restic_run snapshots --no-lock 2>/dev/null || warn "  (no restic repo yet — run cluster-backup CronJob first)"
+  info "=== restorable PVC data dirs (latest snapshot) ==="
+  # List the PVC dirs in the latest snapshot (what restore-pvc/restore-all can
+  # restore). Each line is a PVC hostPath dir basename (pvc-<uuid>_glasswing_<pvc>).
+  local dirs; dirs=$(restic_run ls latest /source/ --no-lock 2>/dev/null | grep -E "^/source/pvc-" | sed 's|^/source/||') || dirs=""
+  if [ -n "$dirs" ]; then
+    echo "$dirs" | sed 's/^/  /'
+    echo "  ($(echo "$dirs" | wc -l) restorable PVC dirs — restore with: dr.sh restore-pvc <pvc>)"
+  else
+    warn "  (no restic snapshot — run cluster-backup CronJob first)"
+  fi
   info "=== etcd snapshot ==="
   if [ -f "$ETCD_SNAP" ]; then
     ls -la "$ETCD_SNAP" 2>/dev/null || sudo_run ls -la "$ETCD_SNAP" 2>/dev/null || warn "  (snapshot present; ls needs sudo)"
@@ -105,15 +117,37 @@ cmd_verify() {
 }
 
 cmd_restore_all() {
-  info "=== restore ALL PVC data -> $LP_DIR ==="
+  local dry=0
+  for a in "$@"; do case "$a" in --dry-run) dry=1 ;; esac; done
+  info "=== restore ALL PVC data -> $LP_DIR$( [ $dry -eq 1 ] && echo '  (DRY-RUN)' ) ==="
+  if [ $dry -eq 1 ]; then
+    info "  would restore all PVC dirs from the latest snapshot to $LP_DIR:"
+    restic_run ls latest /source/ --no-lock 2>/dev/null | grep -E "^/source/pvc-" | sed 's|^/source/|    /|' | head -40 || warn "  (no snapshot)"
+    info "  (dry-run — no data written; run without --dry-run to restore)"
+    return 0
+  fi
   [ -d "$LP_DIR" ] || { info "  creating $LP_DIR"; sudo_run mkdir -p "$LP_DIR"; }
   restic_run restore latest --target "$LP_DIR" --no-lock
   ok "  restored all PVC data to $LP_DIR"
 }
 
 cmd_restore_pvc() {
-  local pvc="${1:?usage: dr.sh restore-pvc <pvc-name>}"
-  info "=== restore PVC '$pvc' ==="
+  local dry=0 pvc=""
+  for a in "$@"; do
+    case "$a" in --dry-run) dry=1 ;; *) pvc="$a" ;; esac
+  done
+  [ -n "$pvc" ] || fail "usage: dr.sh restore-pvc <pvc-name> [--dry-run]"
+  info "=== restore PVC '$pvc'$( [ $dry -eq 1 ] && echo '  (DRY-RUN)' ) ==="
+  if [ $dry -eq 1 ]; then
+    # Find the PVC dir in the latest snapshot + list what WOULD be restored.
+    local dir; dir=$(restic_run ls latest /source/ --no-lock 2>/dev/null | grep -E "^/source/pvc-.*_glasswing_${pvc}$" | head -1) || dir=""
+    [ -n "$dir" ] || fail "  no PVC dir matching '*_glasswing_${pvc}' in the latest snapshot"
+    info "  would restore: $dir -> $LP_DIR"
+    info "  contents (restic ls --recursive):"
+    restic_run ls latest "$dir" --recursive --no-lock 2>&1 | tail -25
+    info "  (dry-run — no data written; run without --dry-run to restore)"
+    return 0
+  fi
   [ -d "$LP_DIR" ] || { sudo_run mkdir -p "$LP_DIR"; }
   # Restore the app's data dir (matches pvc-*_glasswing_<pvc>) from the LATEST
   # snapshot. `latest` is the special restic snapshotID for the newest snapshot.
@@ -208,13 +242,13 @@ EOF
 case "${1:-}" in
   list)              cmd_list ;;
   verify)            cmd_verify ;;
-  restore-all)       cmd_restore_all ;;
+  restore-all)       shift; cmd_restore_all "$@" ;;
   restore-pvc)       shift; cmd_restore_pvc "$@" ;;
   restore-etcd)      cmd_restore_etcd ;;
   restore-postgres)  shift; cmd_restore_postgres "$@" ;;
   rebuild)           cmd_rebuild ;;
   -h|--help|help|"")
-    sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
     exit 0 ;;
-  *) fail "unknown command '$1' (try: list|verify|restore-all|restore-pvc|restore-etcd|restore-postgres|rebuild)" ;;
+  *) fail "unknown command '$1' (try: list|verify|restore-all|restore-pvc|restore-etcd|restore-postgres|rebuild; --dry-run for restore-all/restore-pvc)" ;;
 esac
