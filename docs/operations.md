@@ -180,8 +180,12 @@ glasswing-postgres-rw.glasswing.svc:5432/<db>
 ```
 
 Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`; SeaweedFS
-backup CronJob (04:00) → PVC `seaweedfs-backups` (restic snapshot, 7-day retention). Dreaming
-runs as a Dagu-scheduled Job every 6h (see below).
+backup CronJob (04:00) → PVC `seaweedfs-backups` (restic snapshot, 7-day retention).
+Cluster backup: `cluster-backup` CronJob (04:30, restic) → `/cold/cluster-backup/restic`
+(all PVC data, 7-day) + `etcd-snapshot` CronJob (05:00, etcdctl) →
+`/cold/cluster-backup/etcd/etcd-snapshot.db` (cluster state). See
+[backup.md](backup.md) for the full rebuild/restore runbook. Dreaming runs as a
+windmill cron nudge every 6h (see below).
 
 ## MCP gateway — add a target
 

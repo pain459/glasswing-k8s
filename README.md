@@ -88,6 +88,10 @@ are Flux-managed under `manifests/postgres/`.
 - Daily `pg_dump -Fc` backups at 03:15 UTC into PVC `postgres-backups`,
   7-day retention (`CronJob/postgres-backup`). Trigger manually:
   `kubectl create job --from=cronjob/postgres-backup postgres-backup-manual -n glasswing`.
+- Cluster backup: `cluster-backup` CronJob (04:30 UTC, restic) snapshots **all**
+  PVC data → `/cold/cluster-backup/restic` (7-day); `etcd-snapshot` CronJob
+  (05:00 UTC) snapshots etcd → `/cold/cluster-backup/etcd/`. Off-disk cold mount,
+  nothing leaves the machine. Full rebuild/restore runbook: [docs/backup.md](docs/backup.md).
 - `config.database.url` in agentgateway is applied at startup only — after
   changing it, run `kubectl rollout restart deployment/mcp-gateway -n glasswing`.
 

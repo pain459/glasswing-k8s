@@ -231,6 +231,27 @@ no per-stack Postgres.
 restic backups to PVC `seaweedfs-backups` (7-day retention). Replaced MinIO
 2026-12-31 (community edition archived/EOL).
 
+## Cluster backup (rebuild blueprint)
+
+Single-node + `local-path` (hostPath) storage → **restic + etcd snapshot**
+(homelab consensus; Velero/K8up overkill — Velero FSB excludes hostPath PVs).
+GOA: reuses restic (already used for SeaweedFS) + `seaweedfs-s3-secrets`
+restic-password; no new operator. Off-disk cold mount `/mnt/cold` (3.6T);
+nothing leaves the machine. See [backup.md](backup.md) for the runbook.
+
+| CronJob | Schedule (UTC) | Target |
+|---|---|---|
+| `postgres-backup` | `15 3 * * *` | PVC `postgres-backups` (pg_dump -Fc, 7-day) |
+| `seaweedfs-backup` | `0 4 * * *` | PVC `seaweedfs-backups` (restic, 7-day) |
+| `cluster-backup` | `30 4 * * *` | `/cold/cluster-backup/restic` (restic — ALL PVC data, 7-day) |
+| `etcd-snapshot` | `0 5 * * *` | `/cold/cluster-backup/etcd/etcd-snapshot.db` (etcdctl) |
+
+The `cluster-backup` CronJob mounts `/opt/local-path-provisioner` (hostPath, ro)
+and restic's every PVC in one shot (no per-PVC mounting / RWO contention). The
+`etcd-snapshot` CronJob uses `hostNetwork` (etcd binds client-urls to
+`127.0.0.1:2379`) + peer certs. Cluster state is declarative in **git** (Flux
+re-applies); etcd snapshot is runtime-state belt-and-suspenders.
+
 ## codeintel-mcp (k8s port)
 
 A stateless, scalable code-intelligence service (chart + rewrite in the

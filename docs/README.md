@@ -10,12 +10,13 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 |---|---|
 | [architecture.md](architecture.md) | Full architecture: cluster, GitOps, access model, observability, MCP+LLM gateway, shared Postgres, codeintel, dev MCPs, migration pattern, pinned versions |
 | [operations.md](operations.md) | Operations runbook: GitOps deploy flow, verify, monitor, troubleshoot, secrets, dashboard, helm, image build, model switch, Postgres tenants, backups |
+| [backup.md](backup.md) | Cluster backup & rebuild runbook: restic PVC backup + etcd snapshot → `/mnt/cold`, restore scenarios, rebuild blueprint |
 | [commands.md](commands.md) | Command cheat-sheet: kubectl, Flux, MCP handshake, gateway, model switch, Postgres, build, troubleshooting |
 | [secrets.md](secrets.md) | Sealed Secrets: retrieval, rotation, addition runbook |
 | [ninfer-model-switch.md](ninfer-model-switch.md) | Switching the resident NInfer model (single GPU) |
 | [../scripts/README.md](../scripts/README.md) | Bootstrap install scripts (numbered, idempotent) |
 | [../README.md](../README.md) | Project root: contents, install, architecture summary |
-| [stack-diagram.webp](stack-diagram.webp) | Stack infographic: single-node K8s + agentgateway (6 MCP targets / 99 tools) + memory trio |
+| [stack-diagram.webp](stack-diagram.webp) | Stack infographic: single-node K8s + agentgateway (6 MCP targets / 94 tools) + memory trio |
 
 ## At a glance
 
