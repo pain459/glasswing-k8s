@@ -93,6 +93,11 @@ data:
     language: en
     base: path
     iconStyle: outline
+  # custom.css / custom.js MUST exist in the ConfigMap — Homepage copies skeleton
+  # versions to /app/config on startup if missing; the read-only ConfigMap mount
+  # gives EROFS -> crash-loop. Empty placeholders prevent the copy.
+  custom.css: ""
+  custom.js: ""
   kubernetes.yaml: |
     mode: local
   docker.yaml: ""
