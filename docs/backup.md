@@ -75,14 +75,19 @@ machine). Requires `SUDO_PASSWORD` env (the restic repo is root-owned — the
 cluster-backup CronJob runs as root):
 
 ```bash
-SUDO_PASSWORD=<pw> scripts/dr.sh list               # list backups (restic + etcd)
+SUDO_PASSWORD=<pw> scripts/dr.sh list               # list backups (restic + restorable PVC dirs + etcd)
 SUDO_PASSWORD=<pw> scripts/dr.sh verify             # verify (restic check + etcdutl status)
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-all --dry-run   # preview ALL PVC restore
 SUDO_PASSWORD=<pw> scripts/dr.sh restore-all         # restore ALL PVC data
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-pvc <pvc> --dry-run  # preview ONE PVC
 SUDO_PASSWORD=<pw> scripts/dr.sh restore-pvc <pvc>   # restore ONE PVC (bridges PV uuid)
 SUDO_PASSWORD=<pw> scripts/dr.sh restore-etcd        # restore etcd snapshot
 SUDO_PASSWORD=<pw> scripts/dr.sh restore-postgres <db> # restore a Postgres tenant
 SUDO_PASSWORD=<pw> scripts/dr.sh rebuild             # full DR: restore-all + etcd + guide
 ```
+
+`--dry-run` previews what WOULD be restored (`restic ls`) without writing. `list`
+lists the restorable PVC dirs (use `restore-pvc <pvc>` to restore one).
 
 Gotchas the script handles: etcd 3.7's `etcdctl snapshot` has only `save`
 (status/restore live in `etcdutl`); restic restore needs the `latest` snapshotID;

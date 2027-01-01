@@ -11,14 +11,17 @@ Nothing leaves the machine. See [../docs/backup.md](../docs/backup.md) for the
 full runbook.
 
 ```bash
-scripts/dr.sh list                 # list backups (restic snapshots + etcd snapshot)
+scripts/dr.sh list                 # list backups (restic snapshots + restorable PVC dirs + etcd)
 scripts/dr.sh verify               # verify integrity (restic check + etcdutl status)
-scripts/dr.sh restore-all          # restore ALL PVC data -> /opt/local-path-provisioner
-scripts/dr.sh restore-pvc <pvc>    # restore ONE app PVC (bridges PV uuid on rebuild)
+scripts/dr.sh restore-all [--dry-run]   # restore ALL PVC data (preview with --dry-run)
+scripts/dr.sh restore-pvc <pvc> [--dry-run]  # restore ONE PVC (preview with --dry-run)
 scripts/dr.sh restore-etcd         # restore the etcd snapshot (cluster state)
 scripts/dr.sh restore-postgres <db> # restore a Postgres tenant (pg_dump -> pg_restore)
 scripts/dr.sh rebuild              # full DR: restore-all + restore-etcd + rebuild guide
 ```
+
+`--dry-run` previews what WOULD be restored (restic ls) without writing. `list`
+shows the restorable PVC dirs (use `restore-pvc <pvc>` to restore one).
 
 Requires `SUDO_PASSWORD` env (or prompts on a tty) — the restic repo is root-owned
 (the cluster-backup CronJob runs as root). Works pre- AND post-k8s.
