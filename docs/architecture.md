@@ -207,7 +207,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | flux-mcp | `manifests/flux-mcp/` | Deployment | ClusterIP :8080; gateway-only; flux-operator-mcp v0.66.0 |
 | hindsight | `manifests/hindsight/` | Deployment | ClusterIP :8888 (MCP, gateway-only) + NodePort :30133 (Control Plane UI); agent memory (open-notebook replacement); native MCP `/mcp`; reuses CNPG + TEI + agentgateway |
 | embeddings | `manifests/embeddings/` | Deployment | ClusterIP :80; TEI CPU |
-| dreaming | windmill cron (`f/automation/six-hourly-dreaming`) | Job (windmill-triggered) | every 6h; windmill UI :30132; no service |
+| dreaming | windmill cron (`f/automation/six-hourly-dreaming`) | REST nudge (no Job) | every 6h IST; nudges hindsight consolidate across banks; windmill UI :30132; no service |
 | ninfer | `manifests/ninfer/` | Deployment | ClusterIP :8080; GPU; LLM backend |
 | postgres | `manifests/postgres/` | CNPG Cluster | shared PostgreSQL |
 | seaweedfs | `manifests/seaweedfs/` | Deployment | S3 (codeintel; Admin UI :30126; restic backups) |
@@ -265,24 +265,23 @@ the gateway, read-only:
 > Self-hostable only. See `Ref - glasswing-k8s - MCP Server Candidates` (Open
 > Notebook) for the candidate shortlist.
 
-## Dreaming (memory consolidation)
+## Dreaming (memory consolidation — hindsight native, windmill nudge)
 
-A **windmill-scheduled Job** (cron trigger `f/automation/six-hourly-dreaming`,
-`0 0 */6 * * *` — every 6h, user-set 2026-12-30; migrated from Dagu 2027-01-01,
-dagu fully deprecated) consolidates Open Notebook memory: Session/Checkpoint
-notes → Digest notes (with provenance), marks sources superseded, refreshes Index
-notes, records state in the `dreaming` control notebook. Script
-`f/automation/dreaming` (windmill workspace `glasswing`) renders the Job template
-with a unique name and creates it via kubectl — the kubectl binary is downloaded
-to the worker's cache PVC on first run; auth via the projected windmill-sa token
-(RBAC: `manifests/windmill/windmill-rbac.yaml`). On-demand: windmill UI
-`http://192.168.68.62:30132` → Scripts → `f/automation/dreaming` → Run (arg
-`dream_mode`: full | dry-run | plan-only). The worker is a one-shot Job
-(`restartPolicy: Never`); there is no idle gate — interactive requests may queue
-behind the dream on ninfer's single-concurrency slot. Inference: agentgateway
-(canonical LLM path; LiteLLM retired 2026-12-31) + ninfer-direct fallback. Worker
-source: `project_glasswing/stacks/dreaming` (built containerd-native via
-`scripts/17-build-dreaming.sh`).
+Consolidation is **native in Hindsight** (dedupes/reconciles overlapping memories +
+retires `status:superseded` on retain and on schedule; mental-model refresh keeps
+curated views current). A **windmill cron trigger** (`f/automation/six-hourly-dreaming`,
+`0 0 */6 * * *` Asia/Kolkata — 00:00/06:00/12:00/18:00 IST; user-set 2026-12-30;
+migrated from Dagu 2027-01-01) runs script `f/automation/dreaming` (windmill
+workspace `glasswing`), which **nudges consolidation across all banks** via plain
+REST: lists banks (`GET hindsight.glasswing.svc:8888/v1/default/banks`), then
+`POST .../banks/$b/consolidate` for each — keeping a windmill run-history record.
+**Repurposed 2027-01-01** from the legacy open-notebook dreamer (a k8s Job rendering
+`project_glasswing/stacks/dreaming/dream.py` → `glasswing/dreaming` image, built via
+`scripts/17-build-dreaming.sh`); consolidation moved native into Hindsight, so no
+Job/kubectl/dreamer image is needed. On-demand: windmill UI `http://192.168.68.62:30132`
+→ Scripts → `f/automation/dreaming` → Run, or `POST
+/api/w/glasswing/jobs/run_wait_result/p/f/automation/dreaming`. Hindsight workers
+claim the queued consolidation tasks across replicas (distributed workers).
 
 ## Migration pattern (per service)
 

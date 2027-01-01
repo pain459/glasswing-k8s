@@ -83,8 +83,9 @@ engine — native MCP `/mcp`; replaced open-notebook 2027-01-01; reuses CNPG
 Postgres + TEI embeddings + agentgateway LLM; MCP `/mcp` gateway-only, but the
 **Control Plane UI** is a separate NodePort `:30133` — the memory-bank dashboard),
 dreaming (windmill cron trigger
-`f/automation/six-hourly-dreaming` triggers a k8s Job via the windmill worker +
-windmill-sa RBAC — legacy; consolidation now native in hindsight).
+`f/automation/six-hourly-dreaming` → script `f/automation/dreaming` nudges hindsight
+consolidation across all banks via REST — repurposed 2027-01-01 from the legacy
+open-notebook dreamer; consolidation is native in hindsight, no Job/image).
 
 ## For agents
 

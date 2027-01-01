@@ -194,24 +194,25 @@ runs as a Dagu-scheduled Job every 6h (see below).
 Tool names are prefixed per target when there are multiple targets. Register only
 **WORKING** stacks.
 
-## Dreaming (memory consolidation — now native in Hindsight)
+## Dreaming (memory consolidation — hindsight native, windmill nudge)
 
-> **Superseded 2027-01-01.** Memory consolidation moved from the external
-> `glasswing-dreaming` dreamer to **Hindsight native consolidation** (runs inside
-> the hindsight API on retain/schedule — dedupes, reconciles overlapping memories,
-> retires `status:superseded` material) + **mental-model refresh** (keeps curated
-> views current). The windmill dream cycle below is **legacy** — retained for the
-> open-notebook→Hindsight transition, then retired or repurposed to trigger
-> Hindsight consolidation / mental-model refresh.
+> **Repurposed 2027-01-01.** Memory consolidation is **native in Hindsight** (runs
+> inside the hindsight API on retain/schedule — dedupes, reconciles overlapping
+> memories, retires `status:superseded` material) + **mental-model refresh** (keeps
+> curated views current). The windmill dream cycle was repurposed from the legacy
+> open-notebook dreamer (`glasswing-dreaming` k8s Job) into a lightweight
+> **consolidation nudge** — no Job/kubectl/dreamer image.
 
-Legacy windmill cron (every 6h, `0 0 */6 * * *`): trigger `f/automation/six-hourly-dreaming`
-runs script `f/automation/dreaming` (windmill workspace `glasswing`) — migrated from
-Dagu 2027-01-01. The script renders the Job template with a unique name and creates
-the Job via kubectl (windmill-sa RBAC; kubectl downloaded to the worker's cache PVC
-on first run). On-demand: windmill UI `http://192.168.68.62:30132` → Scripts →
-`f/automation/dreaming` → Run. Modes: `dream_mode` arg = `full | dry-run | plan-only`.
-Control notebook: `dreaming` (Dream State + Dream Log). Inference: agentgateway
-(canonical LLM path; LiteLLM retired 2026-12-31) + ninfer-direct fallback.
+Windmill cron (every 6h, `0 0 */6 * * *` Asia/Kolkata — 00:00/06:00/12:00/18:00 IST):
+trigger `f/automation/six-hourly-dreaming` runs script `f/automation/dreaming`
+(windmill workspace `glasswing`), which nudges consolidation across all banks via
+plain REST (lists banks, then `POST .../banks/$b/consolidate` for each) and keeps a
+windmill run-history record. On-demand: windmill UI `http://192.168.68.62:30132` →
+Scripts → `f/automation/dreaming` → Run, or `POST
+/api/w/glasswing/jobs/run_wait_result/p/f/automation/dreaming`. The legacy dreamer
+source (`project_glasswing/stacks/dreaming`, `glasswing/dreaming` image via
+`scripts/17-build-dreaming.sh`) is unused (kept for reference). Hindsight workers
+claim the queued consolidation tasks across replicas.
 
 ## App update audit (windmill — consolidated from Dagu 2027-01-01)
 
