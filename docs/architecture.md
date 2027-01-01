@@ -67,7 +67,9 @@ Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
 `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
-`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (windmill-scheduled
+`:8000`, ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent
+memory engine — native MCP `/mcp`; reuses CNPG Postgres + TEI embeddings +
+agentgateway LLM; replaces open-notebook once migrated), dreaming (windmill-scheduled
 Job — windmill cron trigger `f/automation/six-hourly-dreaming`; no service).
 
 ## Observability
@@ -199,6 +201,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | dbhub | `manifests/dbhub/` | Deployment | ClusterIP :8080; gateway-only |
 | kubernetes-mcp | `manifests/kubernetes-mcp/` | Deployment | ClusterIP :8080; gateway-only |
 | flux-mcp | `manifests/flux-mcp/` | Deployment | ClusterIP :8080; gateway-only; flux-operator-mcp v0.66.0 |
+| hindsight | `manifests/hindsight/` | Deployment | ClusterIP :8888; gateway-only; agent memory (open-notebook replacement); native MCP `/mcp`; reuses CNPG + TEI + agentgateway |
 | embeddings | `manifests/embeddings/` | Deployment | ClusterIP :80; TEI CPU |
 | dreaming | windmill cron (`f/automation/six-hourly-dreaming`) | Job (windmill-triggered) | every 6h; windmill UI :30132; no service |
 | ninfer | `manifests/ninfer/` | Deployment | ClusterIP :8080; GPU; LLM backend |

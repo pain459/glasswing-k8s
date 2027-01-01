@@ -77,7 +77,9 @@ check-updates, stack-health-check) are windmill cron triggers now.
 
 **Next app port: 30133.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
-open-notebook-mcp `:8000`, ninfer `:8080` (accessed via the gateway), dreaming
+open-notebook-mcp `:8000`, ninfer `:8080` (accessed via the gateway), **hindsight
+`:8888`** (agent memory engine — native MCP `/mcp`, replaces open-notebook once
+migrated; reuses CNPG Postgres + TEI embeddings + agentgateway LLM), dreaming
 (windmill cron trigger `f/automation/six-hourly-dreaming` triggers a k8s Job via
 the windmill worker + windmill-sa RBAC).
 

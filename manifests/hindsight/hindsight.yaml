@@ -1,0 +1,147 @@
+# Hindsight — agent memory engine (Temporal + Semantic + Entity), the
+# open-notebook replacement. Rust-core memory system on PostgreSQL+pgvector;
+# replaces open-notebook (surrealdb-on-rocksdb scaling bottleneck) once migrated.
+#
+# Reuses PLATFORM components (GOA — no new components):
+#   - Storage: shared CNPG glasswing-postgres, tenant DB `hindsight` (role
+#     hindsight owns it) — manifests/postgres/hindsight.yaml. Vector extension:
+#     pgvector 1.0.0 (pre-created on the cluster). pg_trgm for entity resolution.
+#   - Embeddings: the existing TEI service (bge-small-en-v1.5, 384-dim) via
+#     HINDSIGHT_API_EMBEDDINGS_PROVIDER=tei -> embeddings.glasswing.svc. Hindsight
+#     auto-detects dims from TEI (384); pgvector schema is 384-dim.
+#   - LLM: agentgateway /v1 (canonical LLM path) -> mcp-gateway.glasswing.svc:3000/v1,
+#     resident model qwen4-35b-a3b-gsq-iq3xxs-uncensored. GOTCHA: the gateway serves
+#     ONLY the resident model; on a model switch (scripts/switch-model.sh) update
+#     HINDSIGHT_API_LLM_MODEL here in lockstep. Gateway /v1 is no-auth (LAN-only) and
+#     injects the NInfer key; we send ninfer-secrets/ninfer-api-key to match (open-webui
+#     pattern) — harmless.
+#   - MCP: Hindsight serves MCP natively at /mcp (multi-bank) — registered as an
+#     agentgateway target (manifests/mcp-gateway/mcp-gateway.yaml). NO bridge needed
+#     (replaces the open-notebook-mcp bridge).
+#
+# Reranker: RRF (HINDSIGHT_API_RERANKER_PROVIDER=rrf) — in-process Reciprocal Rank
+#   Fusion, no external reranker model (slim image; recall still works).
+#
+# Slim image (~1.4 GB): no local embedder/reranker models — delegates to TEI + rrf.
+# State in Postgres (NO PVC). Server is stateless; single replica + Recreate
+# (migrations on startup; avoid two workers racing). Worker ID pinned for stable
+# task ownership across restarts. terminationGracePeriodSeconds 75 lets the worker
+# drain in-flight tasks on shutdown (HINDSIGHT_API_WORKER_SHUTDOWN_DRAIN_SECONDS).
+#
+# MCP auth: OPEN (no tenant key) — ClusterIP + gateway-only (LAN), consistent with
+#   open-notebook-mcp "inbound needs none". Control Plane UI (port 9999) runs in the
+#   same container but is NOT exposed (Service only 8888); port-forward for debug.
+#
+# Image: images.hindsight.ai/hindsight:0.6.2-slim (== ghcr.io/vectorize-io/hindsight).
+#   NOTE: image versioning (0.6.x) differs from GitHub release versioning (v1.4.x);
+#   the registry caps at 0.6.2 — pinned, no drift. Cosign-signed (optional verify).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hindsight
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: hindsight
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # single writer; migrations on startup — no overlapping pods
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hindsight
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hindsight
+    spec:
+      terminationGracePeriodSeconds: 75   # worker drain on shutdown
+      securityContext:
+        runAsUser: 1000          # image's `hindsight` user (UID 1000)
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hindsight
+          image: images.hindsight.ai/hindsight:0.6.2-slim
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8888
+              name: http        # API + MCP (/mcp, /health, /metrics)
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            # --- Storage: shared CNPG (tenant DB, role owns it) ---
+            - name: HINDSIGHT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-secrets
+                  key: password
+            - name: HINDSIGHT_API_DATABASE_URL
+              value: "postgresql://hindsight:$(HINDSIGHT_DB_PASSWORD)@glasswing-postgres-rw.glasswing.svc:5432/hindsight?sslmode=disable"
+            # Read replica for recall queries (CNPG -ro service) — scales reads.
+            - name: HINDSIGHT_API_READ_DATABASE_URL
+              value: "postgresql://hindsight:$(HINDSIGHT_DB_PASSWORD)@glasswing-postgres-ro.glasswing.svc:5432/hindsight?sslmode=disable"
+            - name: HINDSIGHT_API_VECTOR_EXTENSION
+              value: "pgvector"
+            - name: HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP
+              value: "true"
+            # --- Embeddings: existing TEI service (bge-small-en-v1.5, 384-dim) ---
+            - name: HINDSIGHT_API_EMBEDDINGS_PROVIDER
+              value: "tei"
+            - name: HINDSIGHT_API_EMBEDDINGS_TEI_URL
+              value: "http://embeddings.glasswing.svc"
+            # --- Reranker: RRF (in-process, no external model) ---
+            - name: HINDSIGHT_API_RERANKER_PROVIDER
+              value: "rrf"
+            # --- LLM: agentgateway /v1 (canonical path), resident model ---
+            - name: HINDSIGHT_API_LLM_PROVIDER
+              value: "openai"
+            - name: HINDSIGHT_API_LLM_BASE_URL
+              value: "http://mcp-gateway.glasswing.svc:3000/v1"
+            - name: HINDSIGHT_API_LLM_MODEL
+              value: "qwen4-35b-a3b-gsq-iq3xxs-uncensored"
+            - name: HINDSIGHT_API_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ninfer-secrets
+                  key: ninfer-api-key
+            # --- Worker identity (stable across restarts) ---
+            - name: HINDSIGHT_API_WORKER_ID
+              value: "hindsight-glasswing"
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60   # 5 min — DB migrations + startup
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests: { memory: 256Mi, cpu: 250m }
+            limits: { memory: 2Gi }
+---
+# ClusterIP — gateway-only (no NodePort/UI). The agentgateway fronts /mcp; the
+# Control Plane UI (9999) is internal (port-forward for debug).
+apiVersion: v1
+kind: Service
+metadata:
+  name: hindsight
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: hindsight
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hindsight
+  ports:
+    - name: http
+      port: 8888
+      targetPort: http

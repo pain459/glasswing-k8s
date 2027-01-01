@@ -102,6 +102,13 @@ data:
         - name: flux
           mcp:
             host: http://flux-mcp.glasswing.svc:8080/mcp
+        # Hindsight — agent memory engine (open-notebook replacement). Native MCP
+        # at /mcp (multi-bank mode: bank management + bank_id-scoped tools). MCP auth
+        # OPEN (ClusterIP + gateway-only, LAN). Tools prefixed hindsight_*. Replaces
+        # the open-notebook target once migration is verified.
+        - name: hindsight
+          mcp:
+            host: http://hindsight.glasswing.svc:8888/mcp/
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer
