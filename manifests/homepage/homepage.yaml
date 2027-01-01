@@ -5,7 +5,9 @@
 # services.yaml; edit the ConfigMap in git -> Flux applies -> tiles appear (no
 # manual clicks). GOA: stateless (config = ConfigMap, no PVC/DB).
 # HOMEPAGE_ALLOWED_HOSTS required for non-localhost access.
-# Icons: homarr-labs/dashboard-icons CDN (always available). Optional widgets
+# Icons: dashboard-icons CDN slugs for known apps; mdi-XX (Material Design Icons,
+# CDN-fetched) for apps NOT in dashboard-icons (codeintel/hindsight/gamenest/
+# seaweedfs/sudokui). Optional widgets
 # (search/resources) in widgets.yaml. kubernetes.yaml + docker.yaml empty (manual
 # services — no auto-discovery needed for a fixed homelab).
 apiVersion: apps/v1
@@ -194,7 +196,7 @@ data:
             href: http://192.168.68.62:30105/ui
             description: MCP / LLM gateway UI
         - Hindsight:
-            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/hindsight.svg
+            icon: mdi-brain
             href: http://192.168.68.62:30133
             description: Agent memory control plane
     - Media:
@@ -203,7 +205,7 @@ data:
             href: http://192.168.68.62:30102
             description: Media server
         - SeaweedFS:
-            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/seaweedfs.svg
+            icon: mdi-cloud-outline
             href: http://192.168.68.62:30126
             description: S3 object storage
     - Dev Tools:
@@ -236,12 +238,12 @@ data:
             href: http://192.168.68.62:30131
             description: Full-text search
         - Codeintel:
-            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/codeintel.svg
+            icon: mdi-code-tags
             href: http://192.168.68.62:30119
             description: Code intelligence
     - Games:
         - GameNest:
-            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/gamenest.svg
+            icon: mdi-gamepad-variant
             href: http://192.168.68.62:30127
             description: LAN party games
         - Patzer:
@@ -249,7 +251,7 @@ data:
             href: http://192.168.68.62:30123
             description: Chess
         - SudokUI:
-            icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/sudokui.svg
+            icon: mdi-puzzle-outline
             href: http://192.168.68.62:30124
             description: Sudoku
 ---
