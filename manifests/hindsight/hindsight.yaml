@@ -156,6 +156,14 @@ spec:
 ---
 # ClusterIP — the agentgateway fronts /mcp (8888). The Control Plane UI (9999)
 # is exposed separately below (hindsight-controlplane, NodePort 30133).
+# sessionAffinity: ClientIP is REQUIRED for HA — the MCP streamable-HTTP sessions
+# are in-memory PER POD, so a client's initialize + tools/list must hit the SAME
+# replica (else "Session not found", -32600). With 2 replicas + round-robin the
+# session splits across pods; ClientIP affinity sticks each client (e.g. each
+# gateway pod) to one hindsight replica. Worker/consolidation tasks stay shared
+# via the Postgres queue (distributed workers) — only the MCP transport session
+# is sticky. (Gotcha: introduced by the HA replicas change; bit the gateway
+# fanout + OpenCode MCP session as "session expired".)
 apiVersion: v1
 kind: Service
 metadata:
@@ -165,6 +173,10 @@ metadata:
     app.kubernetes.io/name: hindsight
 spec:
   type: ClusterIP
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
   selector:
     app.kubernetes.io/name: hindsight
   ports:
