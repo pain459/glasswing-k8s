@@ -1,0 +1,150 @@
+# Karakeep (formerly Hoarder) — bookmark / read-later manager with AI tags,
+# full-text + semantic search, page crawling, and PDF/image saving.
+# Port registry: 30134 -> 3000. Fills the save-links/read-later gap (freshrss is
+# RSS-only; Karakeep saves links/PDFs/images + finds them later). AGPL-3.0.
+# GOA: reuses the existing Meilisearch (meilisearch.glasswing.svc:7700, master-key
+# from meilisearch-secrets) for search — no new search infra. AI tags via the
+# agentgateway /v1 LLM (mcp-gateway.glasswing.svc:3000/v1, resident model) —
+# best-effort; if the gateway rejects the key, AI degrades but bookmarks/search work.
+# Shape: web container + chrome sidecar (same pod, shares localhost:9222 for
+# crawling — BROWSER_WEB_URL=http://localhost:9222). Chrome runs as 65534
+# (--disable-dev-shm-usage + emptyDir /tmp). State: PVC /data (DATA_DIR — SQLite
+# + assets). NEXTAUTH_URL must be the public NodePort URL.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: karakeep
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: karakeep
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: karakeep
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: karakeep
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: ghcr.io/karakeep-app/karakeep:0.36.0
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: PORT
+              value: "3000"
+            - name: DATA_DIR
+              value: "/data"
+            - name: NEXTAUTH_URL
+              value: "http://192.168.68.62:30134"
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: karakeep-secrets
+                  key: NEXTAUTH_SECRET
+            # Reuse the existing Meilisearch for full-text + semantic search
+            - name: MEILI_ADDR
+              value: "http://meilisearch.glasswing.svc:7700"
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: meilisearch-secrets
+                  key: master-key
+            # Chrome sidecar (same pod -> localhost) for page crawling
+            - name: BROWSER_WEB_URL
+              value: "http://localhost:9222"
+            # AI tags / inference via the agentgateway /v1 LLM (resident model).
+            # Best-effort: if the gateway rejects the key, AI degrades but the
+            # bookmark manager + Meilisearch search still work.
+            - name: OPENAI_API_KEY
+              value: "sk-local-gateway"
+            - name: OPENAI_BASE_URL
+              value: "http://mcp-gateway.glasswing.svc:3000/v1"
+            - name: OPENAI_MODEL
+              value: "qwen4-35b-a3b-gsq-iq3xxs-uncensored"
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          resources:
+            requests: { memory: 512Mi, cpu: 250m }
+            limits: { memory: 2Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+        # Chrome sidecar — headless browser for the crawler worker. Shares the
+        # pod network namespace, so the web container reaches it at localhost:9222.
+        - name: chrome
+          image: ghcr.io/karakeep-app/karakeep-chrome:159.0.8154.112-r2
+          args:
+            - --disable-gpu
+            - --disable-dev-shm-usage
+            - --hide-scrollbars
+            - --disable-blink-features=AutomationControlled
+            - --window-size=1440,900
+            - --remote-debugging-address=0.0.0.0
+            - --remote-debugging-port=9222
+          volumeMounts:
+            - { name: chrome-tmp, mountPath: /tmp }
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: karakeep-data
+        - name: chrome-tmp
+          emptyDir: { sizeLimit: 1Gi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: karakeep-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: karakeep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: karakeep
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: karakeep
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: karakeep
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30134

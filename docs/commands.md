@@ -193,7 +193,7 @@ sudo sysctl -w fs.inotify.max_user_instances=8192
 ## Conventions
 
 - **TZ:** Asia/Kolkata (all services).
-- **NodePorts:** app 30100+ (next: 30134); monitoring 30110-30112; traefik 32160/32504.
+- **NodePorts:** app 30100+ (next: 30137); monitoring 30110-30112; traefik 32160/32504.
 - **Pod → gateway:** ClusterIP `mcp-gateway:3000` (NOT NodePort `:30105`).
 - **sudo:** tty/ppid-keyed — password per shell invocation (`echo "$SUDO_PW" | sudo -S ...`).
 - **Prefer MCP tools** (`kubernetes_*`, `dbhub_*`, `codeintel_*`, `hindsight_*`, `flux_*`) over shell brute-force.

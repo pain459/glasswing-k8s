@@ -1,0 +1,132 @@
+# Vikunja — task manager / todo lists / kanban / Gantt boards (go-vikunja/vikunja).
+# Port registry: 30136 -> 3456. Fills the task/todo gap (the stack had notes
+# (memos/hindsight) but no dedicated task manager). Replaces Todoist / MS To Do.
+# State: SQLite on PVC (tiny, sufficient for a homelab). Runs as uid 1000 —
+# fsGroup: 1000 chowns the PVs so the app user can write. AGPL-3.0.
+# Env: VIKUNJA_SERVICE_PUBLICURL (public URL — required for CORS/login),
+# VIKUNJA_SERVICE_SECRET (signs JWT tokens — SealedSecret; changing it logs everyone out),
+# VIKUNJA_DATABASE_TYPE=sqlite + VIKUNJA_DATABASE_PATH=/db/vikunja.db.
+# First run: registration is enabled by default; create your account then set
+# VIKUNJA_SERVICE_ENABLEREGISTRATION=false (already set here — create the account
+# via the API/CLI first, or flip to true temporarily).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vikunja
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: vikunja
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # RWO PVC
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vikunja
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vikunja
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+        fsGroup: 1000          # local-path PVs -> writable by uid 1000
+      containers:
+        - name: vikunja
+          image: vikunja/vikunja:2.9.1
+          ports:
+            - containerPort: 3456
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: VIKUNJA_SERVICE_PUBLICURL
+              value: "http://192.168.68.62:30136/"
+            - name: VIKUNJA_SERVICE_TIMEZONE
+              value: "Asia/Kolkata"
+            - name: VIKUNJA_DATABASE_TYPE
+              value: "sqlite"
+            - name: VIKUNJA_DATABASE_PATH
+              value: "/db/vikunja.db"
+            - name: VIKUNJA_SERVICE_ENABLEREGISTRATION
+              value: "false"   # create the account first, then keep locked
+            - name: VIKUNJA_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: vikunja-secrets
+                  key: secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+          volumeMounts:
+            - { name: data, mountPath: /db }
+            - { name: files, mountPath: /app/vikunja/files }
+          resources:
+            requests: { memory: 128Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vikunja-data
+        - name: files
+          persistentVolumeClaim:
+            claimName: vikunja-files
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vikunja-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: vikunja
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vikunja-files
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: vikunja
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vikunja
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: vikunja
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: vikunja
+  ports:
+    - name: http
+      port: 3456
+      targetPort: http
+      nodePort: 30136
