@@ -129,6 +129,12 @@ spec:
           env:
             - name: TZ
               value: "Asia/Kolkata"
+            # PAPERLESS_PORT collides with the k8s service-link env var
+            # (PAPERLESS_PORT=tcp://<clusterIP>:8000, injected because the
+            # Service is named `paperless`). granian reads PAPERLESS_PORT as an
+            # integer -> set it explicitly to override the k8s injection.
+            - name: PAPERLESS_PORT
+              value: "8000"
             - name: PAPERLESS_URL
               value: "http://192.168.68.62:30135"
             - name: PAPERLESS_SECRET_KEY
