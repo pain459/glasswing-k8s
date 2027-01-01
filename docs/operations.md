@@ -199,6 +199,19 @@ Modes: `DREAM_MODE=full | dry-run | plan-only`. Control notebook: `dreaming`
 (Dream State + Dream Log). Inference: agentgateway (canonical LLM path; LiteLLM
 retired 2026-12-31) + ninfer-direct fallback.
 
+## App update audit (check-updates Dagu DAG)
+
+Weekly (`0 9 * * 1`, Mon 09:00 IST). The Dagu DAG `check-updates`
+(`manifests/dagu/dagu-dags-configmap.yaml`) runs `check-updates.sh` (a key in the
+same ConfigMap — bash+jq; compares pinned versions vs GitHub releases/latest with a
+Docker Hub fallback for tag-based repos) and posts a dated Run note
+(`Run - YYYY-MM-DD - check-updates`) to the glasswing-k8s notebook. On-demand:
+Dagu UI → DAG `check-updates` → Run, or `bash scripts/check-updates.sh` (host
+wrapper kubectl-exec'ing the in-pod script). `GITHUB_TOKEN` (reused codeintel PAT)
+lifts the GitHub 60/hr limit. `CHECK-HUB`/`UNKNOWN` rows = tag-based repos or no
+GitHub releases — check Docker Hub manually. Bump image tags in `manifests/` after
+reading a report; Flux applies on commit.
+
 ## Verify an MCP endpoint (gateway handshake)
 
 ```bash
