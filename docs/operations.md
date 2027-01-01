@@ -188,16 +188,17 @@ runs as a Dagu-scheduled Job every 6h (see below).
 Tool names are prefixed per target when there are multiple targets. Register only
 **WORKING** stacks.
 
-## Dreaming (memory consolidation — Dagu DAG)
+## Dreaming (memory consolidation — windmill cron)
 
-Every 6h (`0 */6 * * *`). The Dagu DAG `dreaming`
-(`manifests/dagu/dagu-dags-configmap.yaml`) is the SOLE scheduler — the old
-CronJob was removed. The DAG renders the Job template (`dreaming-job.tpl`, same
-ConfigMap) with a unique name and creates the Job via kubectl. On-demand: Dagu UI
-`http://192.168.68.62:30125` → DAG `dreaming` → Run.
-Modes: `DREAM_MODE=full | dry-run | plan-only`. Control notebook: `dreaming`
-(Dream State + Dream Log). Inference: agentgateway (canonical LLM path; LiteLLM
-retired 2026-12-31) + ninfer-direct fallback.
+Every 6h (`0 0 */6 * * *`). The windmill cron trigger `f/automation/six-hourly-dreaming`
+runs script `f/automation/dreaming` (windmill workspace `glasswing`) — migrated from
+Dagu 2027-01-01 (dagu fully deprecated). The script renders the Job template with a
+unique name and creates the Job via kubectl (windmill-sa RBAC; kubectl downloaded to
+the worker's cache PVC on first run). On-demand: windmill UI
+`http://192.168.68.62:30132` → Scripts → `f/automation/dreaming` → Run.
+Modes: `dream_mode` arg = `full | dry-run | plan-only` (default full).
+Control notebook: `dreaming` (Dream State + Dream Log). Inference: agentgateway
+(canonical LLM path; LiteLLM retired 2026-12-31) + ninfer-direct fallback.
 
 ## App update audit (windmill — consolidated from Dagu 2027-01-01)
 

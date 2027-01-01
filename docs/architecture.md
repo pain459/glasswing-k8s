@@ -67,8 +67,8 @@ Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
 `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
-`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (Dagu-scheduled Job,
-no service; Dagu UI `:30125`).
+`:8000`, ninfer `:8080` (accessed via the gateway), dreaming (windmill-scheduled
+Job — windmill cron trigger `f/automation/six-hourly-dreaming`; no service).
 
 ## Observability
 
@@ -200,7 +200,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | kubernetes-mcp | `manifests/kubernetes-mcp/` | Deployment | ClusterIP :8080; gateway-only |
 | flux-mcp | `manifests/flux-mcp/` | Deployment | ClusterIP :8080; gateway-only; flux-operator-mcp v0.66.0 |
 | embeddings | `manifests/embeddings/` | Deployment | ClusterIP :80; TEI CPU |
-| dreaming | Dagu DAG (`manifests/dagu/`) | Job (Dagu-scheduled) | every 6h; Dagu UI :30125; no service |
+| dreaming | windmill cron (`f/automation/six-hourly-dreaming`) | Job (windmill-triggered) | every 6h; windmill UI :30132; no service |
 | ninfer | `manifests/ninfer/` | Deployment | ClusterIP :8080; GPU; LLM backend |
 | postgres | `manifests/postgres/` | CNPG Cluster | shared PostgreSQL |
 | seaweedfs | `manifests/seaweedfs/` | Deployment | S3 (codeintel; Admin UI :30126; restic backups) |
@@ -260,18 +260,21 @@ the gateway, read-only:
 
 ## Dreaming (memory consolidation)
 
-A **Dagu-scheduled Job** (DAG `dreaming`, `0 */6 * * *` — every 6h, user-set
-2026-12-30; the old CronJob was removed — Dagu is the SOLE scheduler) consolidates
-Open Notebook memory: Session/Checkpoint notes → Digest notes (with provenance),
-marks sources superseded, refreshes Index notes, records state in the `dreaming`
-control notebook. DAG + Job template (`dreaming-job.tpl`):
-`manifests/dagu/dagu-dags-configmap.yaml` — Dagu renders the Job with a unique
-name and creates it via kubectl. UI: `http://192.168.68.62:30125` (also on-demand
-runs). The worker is a one-shot Job (`restartPolicy: Never`); there is no idle
-gate — interactive requests may queue behind the dream on ninfer's
-single-concurrency slot. Inference: agentgateway (canonical LLM path; LiteLLM
-retired 2026-12-31) + ninfer-direct fallback. Worker source:
-`project_glasswing/stacks/dreaming` (built containerd-native via
+A **windmill-scheduled Job** (cron trigger `f/automation/six-hourly-dreaming`,
+`0 0 */6 * * *` — every 6h, user-set 2026-12-30; migrated from Dagu 2027-01-01,
+dagu fully deprecated) consolidates Open Notebook memory: Session/Checkpoint
+notes → Digest notes (with provenance), marks sources superseded, refreshes Index
+notes, records state in the `dreaming` control notebook. Script
+`f/automation/dreaming` (windmill workspace `glasswing`) renders the Job template
+with a unique name and creates it via kubectl — the kubectl binary is downloaded
+to the worker's cache PVC on first run; auth via the projected windmill-sa token
+(RBAC: `manifests/windmill/windmill-rbac.yaml`). On-demand: windmill UI
+`http://192.168.68.62:30132` → Scripts → `f/automation/dreaming` → Run (arg
+`dream_mode`: full | dry-run | plan-only). The worker is a one-shot Job
+(`restartPolicy: Never`); there is no idle gate — interactive requests may queue
+behind the dream on ninfer's single-concurrency slot. Inference: agentgateway
+(canonical LLM path; LiteLLM retired 2026-12-31) + ninfer-direct fallback. Worker
+source: `project_glasswing/stacks/dreaming` (built containerd-native via
 `scripts/17-build-dreaming.sh`).
 
 ## Migration pattern (per service)

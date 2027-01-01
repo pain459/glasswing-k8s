@@ -156,15 +156,19 @@ sudo bash scripts/16-build-codeintel.sh        # CODEINTEL_REPO env
 sudo bash scripts/17-build-dreaming.sh         # DREAMING_REPO env
 ```
 
-## Dreaming (memory consolidation — Dagu-scheduled)
+## Dreaming (memory consolidation — windmill-scheduled)
 
-Schedule: every 6h (`0 */6 * * *`). The Dagu DAG `dreaming` is the SOLE scheduler
-(the old CronJob was removed); it renders the Job template from
-`manifests/dagu/dagu-dags-configmap.yaml` and creates the Job via kubectl.
+Schedule: every 6h (`0 0 */6 * * *`). The windmill cron trigger
+`f/automation/six-hourly-dreaming` runs script `f/automation/dreaming`
+(windmill workspace `glasswing`); it renders the Job template and creates the Job
+via kubectl (windmill-sa RBAC, `manifests/windmill/windmill-rbac.yaml`; kubectl is
+downloaded to the worker's cache PVC on first run).
 
 ```bash
-# on-demand run: Dagu UI http://192.168.68.62:30125 → DAG `dreaming` → Run
-kubectl get jobs -n glasswing | grep -i dream              # job created by Dagu
+# on-demand run: windmill UI http://192.168.68.62:30132 → Scripts → f/automation/dreaming → Run
+#   (arg dream_mode: full | dry-run | plan-only)
+# or API: curl -X POST .../api/w/glasswing/jobs/run_wait_result/p/f/automation/dreaming -d '{"dream_mode":"plan-only"}'
+kubectl get jobs -n glasswing | grep -i dream              # job created by windmill
 kubectl logs -n glasswing job/<job-name> -f
 ```
 
