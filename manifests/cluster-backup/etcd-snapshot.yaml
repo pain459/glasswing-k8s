@@ -1,0 +1,61 @@
+# etcd snapshot — cluster-state artifact for rebuild (kubeadm etcd pod).
+# etcdctl snapshot-save writes the LATEST snapshot to /mnt/cold/cluster-backup/etcd
+# (fixed name, overwrite = current cluster state). hostNetwork=true because etcd
+# listens client-urls on 127.0.0.1:2379 only (no external client bind). peer
+# certs (clientAuth EKU) for client auth — verified working. Git manifests = the
+# primary cluster-state source (Flux re-applies); this etcd snapshot is
+# belt-and-suspenders for runtime state not in git (sealed-secrets resolution,
+# HNC status, generated CNPG secrets, etc.).
+#
+# Schedule 05:00 UTC — after the backup CronJobs (03:15 / 04:00 / 04:30).
+#
+# Restore (rebuild the control plane from the snapshot):
+#   etcdctl snapshot restore /cold/cluster-backup/etcd/etcd-snapshot.db \
+#     --name pathfinder \
+#     --initial-cluster pathfinder=https://127.0.0.1:2380 \
+#     --initial-advertise-peer-urls https://127.0.0.1:2380 \
+#     --data-dir /var/lib/etcd-restored
+#   # then point the etcd static pod at the restored data-dir + certs.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-snapshot
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: etcd-snapshot
+spec:
+  schedule: "0 5 * * *"         # 05:00 UTC daily
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          hostNetwork: true     # etcd listens client-urls on 127.0.0.1:2379 only
+          restartPolicy: OnFailure
+          containers:
+            - name: etcdctl
+              image: registry.k8s.io/etcd:3.7.0-0
+              imagePullPolicy: IfNotPresent
+              # etcd image is distroless (no sh) — invoke etcdctl directly.
+              # subcommand is "snapshot save" (two words), not "snapshot-save".
+              command: [etcdctl]
+              args:
+                - snapshot
+                - save
+                - --endpoints=https://127.0.0.1:2379
+                - --cacert=/certs/ca.crt
+                - --cert=/certs/peer.crt
+                - --key=/certs/peer.key
+                - /cold/cluster-backup/etcd/etcd-snapshot.db
+          volumes:
+            - name: certs
+              hostPath:
+                path: /etc/kubernetes/pki/etcd
+                type: Directory
+            - name: cold
+              hostPath:
+                path: /mnt/cold
+                type: Directory

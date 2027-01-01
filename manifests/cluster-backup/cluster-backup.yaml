@@ -1,0 +1,77 @@
+# Cluster backup — restic snapshot of ALL PVC data (the local-path hostPath
+# dir) to the cold-storage mount /mnt/cold/cluster-backup. GOA: restic (already
+# used for seaweedfs-backup); no new operator. Captures every app PVC in one
+# shot — no per-PVC mounting, no RWO contention — because all local-path PVs are
+# hostPath under /opt/local-path-provisioner/. Off-disk target (/mnt/cold, a
+# separate 3.6T mount) = true DR for disk loss. Nothing leaves the machine.
+#
+# Git manifests (this repo) = the cluster-state source of truth (Flux re-applies
+# them on rebuild); see etcd-snapshot.yaml for the etcd state artifact. The
+# pg_dump logical backups (postgres-backup CronJob) + seaweedfs restic
+# (seaweedfs-backup CronJob) already cover DB/S3 consistency; this CronJob
+# covers the ~25 app PVCs that had NO backup before (plex, open-webui,
+# uptime-kuma, windmill, homarr, memos, mealie, vaultwarden, stirling-pdf, …).
+#
+# Exclude: seaweedfs-backups PVC (a restic repo — avoid repo-in-repo nesting;
+#   its DATA is in seaweedfs-data, which IS backed up here).
+# Include: postgres-backups PVC (the pg_dump files — a second off-disk copy).
+#
+# Restore:
+#   RESTIC_REPOSITORY=/cold/cluster-backup/restic RESTIC_PASSWORD=<pw> \
+#     restic snapshots                 # list
+#   restic restore <snapshot-id> --target /restore   # restore all PVC data
+#   (mount /restore where the rebuilt cluster's local-path dir lives)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cluster-backup
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: cluster-backup
+spec:
+  schedule: "30 4 * * *"        # 04:30 UTC — after postgres-backup (03:15) + seaweedfs-backup (04:00)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              imagePullPolicy: IfNotPresent
+              command: [/bin/sh, -c]
+              args:
+                - |
+                  set -eu
+                  if [ ! -f /repo/config ]; then restic init; fi
+                  restic backup /source \
+                    --exclude 'pvc-*_glasswing_seaweedfs-backups'
+                  restic forget --keep-daily 7 --prune
+                  echo "cluster-backup done: $(restic snapshots --latest 1 --json 2>/dev/null | head -c 200)"
+              env:
+                - name: RESTIC_REPOSITORY
+                  value: /repo
+                - name: RESTIC_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: seaweedfs-s3-secrets   # reuse restic-password (GOA — same key, different repo on /cold)
+                      key: restic-password
+              volumeMounts:
+                - name: source
+                  mountPath: /source
+                  readOnly: true
+                - name: repo
+                  mountPath: /repo
+          volumes:
+            - name: source
+              hostPath:
+                path: /opt/local-path-provisioner
+                type: Directory
+            - name: repo
+              hostPath:
+                path: /mnt/cold/cluster-backup/restic
+                type: Directory
