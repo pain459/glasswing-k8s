@@ -58,6 +58,22 @@ spec:
               value: "admin"
             - name: DAGU_AUTH_BASIC_PASSWORD_FILE
               value: "/etc/dagu-auth/password"
+            # check-updates DAG posts its weekly audit note to Open Notebook.
+            - name: OPEN_NOTEBOOK_URL
+              value: "http://open-notebook.glasswing.svc:5055"
+            - name: OPEN_NOTEBOOK_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: open-notebook-secrets
+                  key: open-notebook-password
+            # check-updates audit: GitHub API rate limit (60/hr unauthenticated ->
+            # 5000/hr authenticated). Reuses the codeintel fine-grained PAT (public
+            # release reads); dedicated secret optional if it ever rotates apart.
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: codeintel-git-secret
+                  key: token
           volumeMounts:
             - { name: data, mountPath: /var/lib/dagu }
             - { name: dags, mountPath: /dags, readOnly: true }
