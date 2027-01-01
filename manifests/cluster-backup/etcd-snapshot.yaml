@@ -50,6 +50,12 @@ spec:
                 - --cert=/certs/peer.crt
                 - --key=/certs/peer.key
                 - /cold/cluster-backup/etcd/etcd-snapshot.db
+              volumeMounts:
+                - name: certs
+                  mountPath: /certs
+                  readOnly: true
+                - name: cold
+                  mountPath: /cold
           volumes:
             - name: certs
               hostPath:
