@@ -4,12 +4,19 @@
 # DB: shared CNPG tenant `windmill` (manifests/postgres/windmill.yaml +
 # windmill-secrets.yaml). DATABASE_URL comes from SealedSecret windmill-db-url
 # (sealed from the cluster secret AFTER Flux created the tenant — two-commit flow).
+# DB ROLES (one-time, NOT GitOps): windmill's migrations need windmill_admin
+# (BYPASSRLS — superuser-only) + windmill_user pre-created. Run upstream's
+# init-db-as-superuser.sql as superuser on the windmill db, then
+# GRANT windmill_admin/windmill_user TO windmill. Done 2027-01-01 via
+# kubectl exec psql on glasswing-postgres-2.
 # Worker: no listen port, so no tcp probes; kubelet restarts it on container exit.
 #   FAVOR_UNSHARE_PID (PID-namespace isolation, compose sets privileged=true for
 #   it) is deliberately NOT set — worker stays unprivileged per house securityContext.
 # Base URL: windmill builds links from the Host header, so NodePort URLs work;
-#   TRUSTED_PROXIES is empty (kube-proxy preserves the client IP at NodePort).
-# First signup becomes the admin user (self-host default) — confirm on first login.
+#   TRUSTED_PROXIES=none (no proxy in front — kube-proxy preserves the client IP
+#   at NodePort, so audit logs see the real client; jobs can't spoof X-Forwarded-For).
+# First login: default superadmin admin@windmill.dev / changeme — the welcome
+#   wizard replaces it (Root login step). CHANGE IT on first login.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -46,7 +53,7 @@ spec:
             - name: MODE
               value: "server"
             - name: TRUSTED_PROXIES
-              value: ""
+              value: "none"
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
@@ -67,13 +74,13 @@ spec:
             periodSeconds: 5
             failureThreshold: 24
           readinessProbe:
-            tcpSocket: { port: http }
+            httpGet: { path: /api/health/status, port: http }
             initialDelaySeconds: 5
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 5
           livenessProbe:
-            tcpSocket: { port: http }
+            httpGet: { path: /api/health/status, port: http }
             initialDelaySeconds: 30
             periodSeconds: 30
             timeoutSeconds: 5
