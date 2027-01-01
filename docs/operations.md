@@ -114,8 +114,10 @@ state had been moved off SQLite onto the shared CNPG Postgres (tenant DB
 the `homarr-appdata` PVC held the redis cache + trusted-certificates. One-time
 SQLite->Postgres data migration: `scripts/migrate-homarr-to-postgres.py`
 (superuser + `session_replication_role=replica`, TRUNCATE CASCADE for a clean
-slate, type-convert booleans/timestamps). The `homarr` role may persist in
-`pg_roles` as a leftover; no tenant DB/CR remains.
+slate, type-convert booleans/timestamps). The orphaned `homarr` DB + role (CR
+removed in `0ddf0a9` but database/role left behind) were dropped 2027-01-01
+after a final dump (`postgres-backups/<stamp>/homarr.dump`; daily CronJob
+dumps ALL databases, 7-day retention).
 
 ## Helm upgrades (chart fetch times out → local untar)
 
