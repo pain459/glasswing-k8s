@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: meilisearch-secrets
+  namespace: glasswing
+spec:
+  encryptedData:
+    master-key: AgCf5B3lXINvq7RZL4IFoBmIQHlY1YUqr00hqalTbkkK6noTuLEtpJN7XDQI1W6Kfk+0DQBz2xW8+ze3+fzY1E2npEGYdP7qRalqZbmT4lC7MINx04rqafvZvVtt8MbBAnKcduagWk2JrI607OcTngNmvtdVY2SYJNQln3vOUX45q5aQDZ+/vfDGsnsi+LUBwQ7cRLQOQb2jf7bdApb29aosexrR1hgbaGl/cxjdZsmO41fi1pK/WjOx+uZZgIMwR8V7nJRRRNW4qgNQm9rN66Kqd5etzUfzON6nNjPZfY8qJ77cNVPQaiCBQzwXVRtwg5x6nDiraFc8Zh9AX0b9tX/s/sQlKD0TNZcdir6jW7PtmOQe29Htbz0511M4nBG68jf5Mz6dmhYBrkVQBzQu57o6DvIXQllTDMEvIAvcyNaz9UYi5z66wNSpAq1yaXOlTNsb8RXQ7lBG8mLy0R78Qr7MyQrgf4Lv6S7/uXtAeoZ7Bk4iv9BvUDO0ja8b17L9Sa+CCVmkHRcwphfCrXubNCv006ipxLMAJKHy412GO8dWDL3j28hQt7OzXxurr+1j1cvSSMGSOvNxC75tgjAfxKbmnVNIZuzY6jrlN2zOI78qKAi5R7c8SzoQka0OZFKkMG4sc6LJATZVGZVw+usH7kbxZGtHl+nY/U315GHjV2cELHjYesc9EXTp44SX6tJLwkqiMuaDApVE9RGOMykRkc1i6BQmEs1BeRHPmVdlYEF3Qi2kYNGTfWqOM0T/S7gcakGykLDzs6z7vGyqb7xajJKu
+  template:
+    metadata:
+      name: meilisearch-secrets
+      namespace: glasswing
+    type: Opaque

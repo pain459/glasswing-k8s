@@ -1,0 +1,107 @@
+# Meilisearch — typo-tolerant full-text search API (Rust, MIT).
+# Port registry: 30131 -> 7700. Fills the stack's search gap (nothing else
+# does full-text search). State: index data on PVC meilisearch-data (local-path,
+# RWO) — MEILI_DB_PATH points inside the mount; restarting keeps the index.
+# Auth: MEILI_MASTER_KEY from SealedSecret meilisearch-secrets (master-key);
+# every request needs the key (Authorization: Bearer <key>) once MEILI_ENV=production.
+# LAN-only: no ingress; clients hit http://192.168.68.62:30131 with the key.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meilisearch
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: meilisearch
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: meilisearch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: meilisearch
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: meilisearch
+          image: getmeili/meilisearch:v1.60.2
+          ports:
+            - containerPort: 7700
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: MEILI_ENV
+              value: "production"
+            - name: MEILI_NO_ANALYTICS
+              value: "true"
+            - name: MEILI_DB_PATH
+              value: "/data/data.ms"
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: meilisearch-secrets
+                  key: master-key
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: meilisearch-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: meilisearch-data
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: meilisearch
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meilisearch
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: meilisearch
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: meilisearch
+  ports:
+    - name: http
+      port: 7700
+      targetPort: http
+      nodePort: 30131
