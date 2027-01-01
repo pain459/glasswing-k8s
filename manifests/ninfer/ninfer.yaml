@@ -92,7 +92,7 @@ spec:
         - name: cache
           hostPath:
             # Per-profile cache (reused from the host/docker era).
-            path: /srv/glasswing/ninfer/cache-qwen4gsq3xxsunc
+            path: /srv/glasswing/ninfer/cache-museglimmerunc
             type: DirectoryOrCreate
 ---
 apiVersion: v1
