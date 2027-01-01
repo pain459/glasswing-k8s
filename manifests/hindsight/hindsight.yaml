@@ -154,8 +154,8 @@ spec:
             requests: { memory: 256Mi, cpu: 250m }
             limits: { memory: 2Gi }
 ---
-# ClusterIP — gateway-only (no NodePort/UI). The agentgateway fronts /mcp; the
-# Control Plane UI (9999) is internal (port-forward for debug).
+# ClusterIP — the agentgateway fronts /mcp (8888). The Control Plane UI (9999)
+# is exposed separately below (hindsight-controlplane, NodePort 30133).
 apiVersion: v1
 kind: Service
 metadata:
@@ -171,6 +171,29 @@ spec:
     - name: http
       port: 8888
       targetPort: http
+---
+# Control Plane UI — Hindsight's web dashboard for managing memory banks
+# (banks, memories, mental models, directives, documents). NodePort :30133 so
+# the LAN browser reaches it (the Homarr "Hindsight" tile points here). The CP
+# proxies to the API on localhost:8888 (same container, no extra config needed).
+# Auth DISABLED (HINDSIGHT_CP_ACCESS_KEY unset — consistent with the open LAN
+# MCP/API); set HINDSIGHT_CP_ACCESS_KEY in the Deployment to require a login key.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hindsight-controlplane
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: hindsight
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: hindsight
+  ports:
+    - name: controlplane
+      port: 9999
+      targetPort: 9999
+      nodePort: 30133
 ---
 # PodDisruptionBudget — guard voluntary disruption (node drains, evictions).
 # minAvailable 1 keeps at least one replica serving during rolling operations.
