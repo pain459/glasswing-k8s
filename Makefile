@@ -7,7 +7,7 @@
 SHELL := /bin/bash
 MODEL ?=
 
-.PHONY: help ninfer-status ninfer-list ninfer-switch
+.PHONY: help ninfer-status ninfer-list ninfer-switch db-grants db-grants-fix
 
 help: ## Show this help
 	@echo "Targets:"
@@ -28,3 +28,9 @@ ninfer-list: ## List switchable model profiles
 ninfer-switch: ## Switch resident model (commit+Flux+wait+verify). Usage: make ninfer-switch MODEL=<id>
 	@if [ -z "$(MODEL)" ]; then echo "ERROR: set MODEL=<model-id> (see: make ninfer-list)"; exit 1; fi
 	bash scripts/switch-model.sh "$(MODEL)"
+
+db-grants: ## Audit tenant-role DB grants (exit 1 if any missing)
+	bash scripts/check-db-grants.sh
+
+db-grants-fix: ## Audit + re-grant missing tenant-role grants (tables/sequences/defaults)
+	bash scripts/check-db-grants.sh --fix

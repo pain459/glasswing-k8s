@@ -121,11 +121,13 @@ curl -s http://192.168.68.62:30105/v1/embeddings -H "Authorization: Bearer test"
 ```bash
 # add a tenant
 ./scripts/add-postgres-tenant.sh <db> [role]
+# audit tenant-role grants (exit 1 if missing; --fix re-grants)
+./scripts/check-db-grants.sh [--fix]
 # connect (in-cluster)
 glasswing-postgres-rw.glasswing.svc:5432/<db>
-# superuser / psql into the cluster
-PGPOD=$(kubectl -n glasswing get pods -l cnpg.io/cluster=glasswing-postgres --no-headers | awk '{print $1}' | head -1)
-kubectl -n glasswing exec "$PGPOD" -- psql -U postgres -Atc "SELECT datname FROM pg_database WHERE datistemplate=false;"
+# superuser / psql into the PRIMARY instance (replicas are read-only)
+PGPOD=$(kubectl -n glasswing get cluster glasswing-postgres -o jsonpath='{.status.targetPrimary}')
+kubectl -n glasswing exec -i "$PGPOD" -c postgres -- psql -U postgres -Atc "SELECT datname FROM pg_database WHERE datistemplate=false;"
 # preferred for queries: dbhub_* MCP tools (read-only) instead of psql shell
 ```
 

@@ -104,19 +104,18 @@ Retrieve / rotate / add SealedSecrets — full runbook: [secrets.md](secrets.md)
 kubectl get secret <name> -n <ns> -o jsonpath='{.data.<key>}' | base64 -d
 ```
 
-## Homarr (service directory / dashboard)
+## Homarr (deprecated 2027-01-01 — replaced by Homepage)
 
-Homarr (`:30101`, `manifests/homarr/`) is the daily-driver dashboard; its board
-state lives in the shared CNPG Postgres (tenant DB `homarr`, role `homarr`) —
-moved off SQLite 2027-01-01 (GOA: one database, CNPG-managed backups). The
-`homarr-appdata` PVC now only holds the redis cache + trusted-certificates.
-Homarr auto-creates its schema (Drizzle migrations) on first connect. Add
-services via the Homarr web UI (or its REST API at `/api` with an `apikey`
-header from `/manage/tools/api`). Icons resolve from Homarr's synced icon
-repositories (selfhst/icons, dashboard-icons) or an app's own favicon.
-One-time SQLite->Postgres data migration: `scripts/migrate-homarr-to-postgres.py`
+Homarr (`:30101`) was the daily-driver dashboard; **deprecated 2027-01-01** —
+Homepage (gethomepage) took over port 30101 as the service directory, and the
+orphan homarr postgres tenant was removed (`0ddf0a9`). Historical notes: board
+state had been moved off SQLite onto the shared CNPG Postgres (tenant DB
+`homarr`, role `homarr`) 2027-01-01 (GOA: one database, CNPG-managed backups);
+the `homarr-appdata` PVC held the redis cache + trusted-certificates. One-time
+SQLite->Postgres data migration: `scripts/migrate-homarr-to-postgres.py`
 (superuser + `session_replication_role=replica`, TRUNCATE CASCADE for a clean
-slate, type-convert booleans/timestamps).
+slate, type-convert booleans/timestamps). The `homarr` role may persist in
+`pg_roles` as a leftover; no tenant DB/CR remains.
 
 ## Helm upgrades (chart fetch times out → local untar)
 
@@ -175,9 +174,19 @@ CONFIRMED.** Registered gateway models: `qwen4-35b-a3b-gsq-iq3xxs-uncensored`,
 ```bash
 # add a tenant (logical DB + role on the shared cluster)
 ./scripts/add-postgres-tenant.sh <db> [role]
+# audit tenant-role grants across all tenant DBs (exit 1 if any missing)
+./scripts/check-db-grants.sh          # audit only
+./scripts/check-db-grants.sh --fix    # audit + re-grant missing privileges
 # connect
 glasswing-postgres-rw.glasswing.svc:5432/<db>
 ```
+
+Grant hygiene: objects created by the postgres superuser carry no grants by
+default, so a tenant role can silently lose access ("permission denied for
+table …") after DB rebuilds/restores or ad-hoc superuser migrations. Every
+tenant DB keeps `ALTER DEFAULT PRIVILEGES FOR ROLE postgres → tenant role`;
+`check-db-grants.sh` audits table/sequence grants + the default-privilege
+presence for all Database CRs. Run it after any DB rebuild/restore.
 
 Backups: daily `pg_dump -Fc` CronJob (03:15) → PVC `postgres-backups`; SeaweedFS
 backup CronJob (04:00) → PVC `seaweedfs-backups` (restic snapshot, 7-day retention).
