@@ -93,11 +93,15 @@ data:
     language: en
     base: path
     iconStyle: outline
-  # custom.css / custom.js MUST exist in the ConfigMap — Homepage copies skeleton
-  # versions to /app/config on startup if missing; the read-only ConfigMap mount
-  # gives EROFS -> crash-loop. Empty placeholders prevent the copy.
+  # EVERY skeleton file MUST exist in the ConfigMap. Homepage's entrypoint copies
+  # /app/src/skeleton/* -> /app/config for any missing file on startup; the
+  # read-only ConfigMap mount gives EROFS -> exit 1 -> crash-loop. The skeleton
+  # dir has 9 files (bookmarks, custom.css, custom.js, docker, kubernetes,
+  # proxmox, services, settings, widgets) — ALL 9 must be present here so no
+  # copy is attempted. Empty placeholders for the ones we don't configure.
   custom.css: ""
   custom.js: ""
+  proxmox.yaml: ""
   kubernetes.yaml: |
     mode: local
   docker.yaml: ""
@@ -123,9 +127,6 @@ data:
             icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg
             href: http://192.168.68.62:30110
             description: Dashboards, logs, alerts
-            widget:
-              type: grafana
-              url: http://192.168.68.62:30110
         - Prometheus:
             icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/prometheus.svg
             href: http://192.168.68.62:30111
