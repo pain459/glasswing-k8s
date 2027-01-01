@@ -23,10 +23,22 @@
 #   Fusion, no external reranker model (slim image; recall still works).
 #
 # Slim image (~1.4 GB): no local embedder/reranker models — delegates to TEI + rrf.
-# State in Postgres (NO PVC). Server is stateless; single replica + Recreate
-# (migrations on startup; avoid two workers racing). Worker ID pinned for stable
-# task ownership across restarts. terminationGracePeriodSeconds 75 lets the worker
-# drain in-flight tasks on shutdown (HINDSIGHT_API_WORKER_SHUTDOWN_DRAIN_SECONDS).
+# State in Postgres (NO PVC). Server is stateless.
+#
+# HA (2027-01-01): replicas 2 + RollingUpdate (maxSurge 1 / maxUnavailable 0 —
+#   zero-downtime). Hindsight's DISTRIBUTED WORKERS model makes this safe: each
+#   API replica runs a worker poller that CLAIMS background tasks (retain
+#   extraction, consolidation, mental-model refresh) atomically from Postgres, so
+#   tasks distribute across replicas without duplication. Migrations on startup are
+#   coordinated by advisory locks (only one replica migrates; others wait). Worker
+#   ID is NOT pinned — it defaults to the pod hostname (unique per replica), which
+#   is what distributed workers require (a shared ID would collide). On SIGTERM the
+#   worker drains in-flight tasks (HINDSIGHT_API_WORKER_SHUTDOWN_DRAIN_SECONDS,
+#   default 20s) and hands them back to `pending` for another replica;
+#   terminationGracePeriodSeconds 75 keeps the drain ~10s under the grace period.
+#   Pod anti-affinity (preferred) spreads replicas across nodes when available; a
+#   PodDisruptionBudget (minAvailable 1) guards voluntary disruption. NOTE: single
+#   node — this is process-level HA (pod crash survivable), not node-level.
 #
 # MCP auth: OPEN (no tenant key) — ClusterIP + gateway-only (LAN), consistent with
 #   open-notebook-mcp "inbound needs none". Control Plane UI (port 9999) runs in the
@@ -43,9 +55,12 @@ metadata:
   labels:
     app.kubernetes.io/name: hindsight
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
-    type: Recreate   # single writer; migrations on startup — no overlapping pods
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # start the new pod before stopping an old one
+      maxUnavailable: 0    # never drop below the running count — zero downtime
   selector:
     matchLabels:
       app.kubernetes.io/name: hindsight
@@ -54,7 +69,16 @@ spec:
       labels:
         app.kubernetes.io/name: hindsight
     spec:
-      terminationGracePeriodSeconds: 75   # worker drain on shutdown
+      terminationGracePeriodSeconds: 75   # worker drain on shutdown (drain 20s + margin)
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: hindsight
       securityContext:
         runAsUser: 1000          # image's `hindsight` user (UID 1000)
         runAsNonRoot: true
@@ -105,9 +129,11 @@ spec:
                 secretKeyRef:
                   name: ninfer-secrets
                   key: ninfer-api-key
-            # --- Worker identity (stable across restarts) ---
-            - name: HINDSIGHT_API_WORKER_ID
-              value: "hindsight-glasswing"
+            # --- Worker identity: NOT pinned. HINDSIGHT_API_WORKER_ID defaults to
+            #     the pod hostname (unique per replica) — required by the distributed
+            #     workers model (each replica claims tasks atomically from Postgres;
+            #     a shared ID would collide). In-flight tasks hand back to `pending`
+            #     on SIGTERM drain, so another replica picks them up. ---
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 5
@@ -145,3 +171,18 @@ spec:
     - name: http
       port: 8888
       targetPort: http
+---
+# PodDisruptionBudget — guard voluntary disruption (node drains, evictions).
+# minAvailable 1 keeps at least one replica serving during rolling operations.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hindsight
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: hindsight
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hindsight
