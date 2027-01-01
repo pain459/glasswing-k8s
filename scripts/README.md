@@ -2,6 +2,27 @@
 
 Reproducible, idempotent scripts to install a single-node Kubernetes cluster on Pathfinder.
 
+## Cluster backup / DR
+
+`scripts/dr.sh` — cluster DR / restore orchestrator. Uses the backups on
+`/mnt/cold/cluster-backup` (restic PVC repo + etcd snapshot) to rebuild/restore
+after a node/disk event. GOA: host `restic` + `sudo nerdctl` (etcdutl/postgres).
+Nothing leaves the machine. See [../docs/backup.md](../docs/backup.md) for the
+full runbook.
+
+```bash
+scripts/dr.sh list                 # list backups (restic snapshots + etcd snapshot)
+scripts/dr.sh verify               # verify integrity (restic check + etcdutl status)
+scripts/dr.sh restore-all          # restore ALL PVC data -> /opt/local-path-provisioner
+scripts/dr.sh restore-pvc <pvc>    # restore ONE app PVC (bridges PV uuid on rebuild)
+scripts/dr.sh restore-etcd         # restore the etcd snapshot (cluster state)
+scripts/dr.sh restore-postgres <db> # restore a Postgres tenant (pg_dump -> pg_restore)
+scripts/dr.sh rebuild              # full DR: restore-all + restore-etcd + rebuild guide
+```
+
+Requires `SUDO_PASSWORD` env (or prompts on a tty) — the restic repo is root-owned
+(the cluster-backup CronJob runs as root). Works pre- AND post-k8s.
+
 ## Quick start
 
 ```bash

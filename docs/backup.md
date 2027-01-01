@@ -67,6 +67,30 @@ kubectl create job --from=cronjob/postgres-backup postgres-backup-manual -n glas
 kubectl create job --from=cronjob/seaweedfs-backup seaweedfs-backup-manual -n glasswing
 ```
 
+## DR script (`scripts/dr.sh`)
+
+The restore flows above are automated by `scripts/dr.sh` (GOA: host restic +
+`sudo nerdctl` for etcdutl/postgres; works pre- AND post-k8s; nothing leaves the
+machine). Requires `SUDO_PASSWORD` env (the restic repo is root-owned — the
+cluster-backup CronJob runs as root):
+
+```bash
+SUDO_PASSWORD=<pw> scripts/dr.sh list               # list backups (restic + etcd)
+SUDO_PASSWORD=<pw> scripts/dr.sh verify             # verify (restic check + etcdutl status)
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-all         # restore ALL PVC data
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-pvc <pvc>   # restore ONE PVC (bridges PV uuid)
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-etcd        # restore etcd snapshot
+SUDO_PASSWORD=<pw> scripts/dr.sh restore-postgres <db> # restore a Postgres tenant
+SUDO_PASSWORD=<pw> scripts/dr.sh rebuild             # full DR: restore-all + etcd + guide
+```
+
+Gotchas the script handles: etcd 3.7's `etcdctl snapshot` has only `save`
+(status/restore live in `etcdutl`); restic restore needs the `latest` snapshotID;
+the pg_dumps are at the postgres-backups PVC ROOT (no `backups/` prefix — the
+pod's `/backups` IS the PVC root); pg_restore needs the `-rw` ClusterIP (the
+`--network host` container can't resolve k8s service DNS); `sudo` here doesn't
+cache tickets (use `sudo -S` with a piped password).
+
 ## Restore (rebuild scenarios)
 
 ### A. Rebuild the cluster on the same node (disk intact / re-image)
