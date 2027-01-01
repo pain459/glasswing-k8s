@@ -107,7 +107,7 @@ data:
         # the open-notebook target once migration is verified.
         - name: hindsight
           mcp:
-            host: http://hindsight.glasswing.svc:8888/mcp/
+            host: http://hindsight.glasswing.svc:8888/mcp
     # TOP-LEVEL llm section: unified OpenAI-compatible API for the NInfer models.
     # Single-GPU reality: ONLY the resident model is loaded in ninfer at a time
     # (switch = scripts/switch-model.sh <model-id>, which updates the ninfer
