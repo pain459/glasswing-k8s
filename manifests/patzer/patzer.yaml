@@ -25,7 +25,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: patzer
-          image: ghcr.io/sikamikanikobg/patzer:7.27.0
+          image: ghcr.io/sikamikanikobg/patzer:7.51.0
           ports:
             - containerPort: 8800
               name: http

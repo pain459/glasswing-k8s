@@ -221,7 +221,7 @@ spec:
     spec:
       containers:
         - name: agentgateway
-          image: cr.agentgateway.dev/agentgateway:v1.8.1
+          image: cr.agentgateway.dev/agentgateway:v1.9.0
           args: ["-f", "/config/config.yaml"]
           env:
             # Encrypts MCP session IDs (agentgateway warns without it; the

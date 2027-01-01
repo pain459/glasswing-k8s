@@ -21,7 +21,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: cyberchef
-          image: ghcr.io/gchq/cyberchef:11.5.0
+          image: ghcr.io/gchq/cyberchef:11.7.0
           ports:
             - containerPort: 8080
               name: http

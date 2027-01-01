@@ -106,7 +106,7 @@ Inventory (keys only): `grafana-admin-credentials` (monitoring),
 
 ## MCP + LLM gateway
 
-**agentgateway v1.8.1** (Linux Foundation, standalone mode) — ONE gateway serves
+**agentgateway v1.9.0** (Linux Foundation, standalone mode) — ONE gateway serves
 BOTH MCP and LLM. Config = a ConfigMap (GitOps); `SESSION_KEY` sealed;
 `failureMode: failOpen`.
 
@@ -165,7 +165,7 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 
 ### Embeddings
 
-**HuggingFace TEI CPU** (`text-embeddings-inference:cpu-1.9.4`,
+**HuggingFace TEI CPU** (`text-embeddings-inference:cpu-1.10.1`,
 `BAAI/bge-small-en-v1.5` — 33M, 384-dim, MIT, CPU). `/data` PVC = HF model cache
 (no re-download). Serves OpenAI `/v1/embeddings` + native `/embed`. Wired into:
 - **open-notebook vector search** (credential `openai_compatible` → register →
@@ -296,15 +296,15 @@ retired 2026-12-31) + ninfer-direct fallback. Worker source:
 | FluxCD | 2.10.2 |
 | homarr | v2.17.1 |
 | kubeseal | 0.41.2 |
-| agentgateway | v1.8.1 |
+| agentgateway | v1.9.0 |
 | CNPG | 1.31.0 (chart 0.30.0) |
 | PostgreSQL | 16.16-standard-trixie |
 | headlamp | 0.47.0 |
 | memos | 26.11.3 |
-| open-webui | v0.13.5 |
-| uptime-kuma | 2.5.13 |
+| open-webui | v0.14.3 |
+| uptime-kuma | 2.5.14 |
 | ninfer-all | cuda12.9-ec9fbf6a9003 (qwen4gsq3xxsunc/museglimmer) |
-| TEI (embeddings) | cpu-1.9.4 |
+| TEI (embeddings) | cpu-1.10.1 |
 | Playwright MCP | mcr.microsoft.com/playwright/mcp:latest |
 | DBHub | bytebase/dbhub:latest |
 | kubernetes-mcp-server | quay.io/containers/kubernetes_mcp_server:latest |

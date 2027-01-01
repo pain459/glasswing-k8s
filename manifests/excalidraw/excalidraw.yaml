@@ -21,7 +21,9 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: excalidraw
-          image: excalidraw/excalidraw:sha-67fe156
+          # sha-<commit> tags discontinued upstream; v0.18.1 (2026-04) has no image tag.
+          # `latest` (2026-05 build) is the only maintained tag — re-pin if upstream resumes.
+          image: excalidraw/excalidraw:latest
           ports:
             - containerPort: 80
               name: http

@@ -25,7 +25,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
   manifests are the source of truth — uncommitted cluster edits get overwritten.
 - **Access:** NodePort only (`http://192.168.68.62:<port>`). Service directory:
   Homarr `:30101`. Monitoring: Grafana `:30110`.
-- **Gateway:** agentgateway v1.8.1 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
+- **Gateway:** agentgateway v1.9.0 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
   6 targets / 99 tools) + LLM (`/v1`) + embeddings.
 - **Data:** shared CloudNativePG cluster `glasswing-postgres` for all systems;
   SeaweedFS for S3 (codeintel shards/corpus; restic backups).
