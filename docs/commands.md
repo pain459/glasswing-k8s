@@ -83,8 +83,10 @@ await tools.glasswing["dbhub_execute_sql"]({sql: "SELECT count(*) FROM symbols"}
 await tools.glasswing["dbhub_search_objects"]({})
 // code intelligence
 await tools.glasswing["codeintel_find_symbol"]({repo: "glasswing-k8s", query: "..."})
-// memory
-await tools.glasswing["open-notebook_search"]({query: "...", type: "vector"})
+// memory (hindsight)
+await tools.glasswing["hindsight_recall"]({bank_id: "glasswing-k8s", query: "...", limit: 5})
+await tools.glasswing["hindsight_retain"]({bank_id: "glasswing-k8s", items: [{content: "...", tags: ["type:codemap", "status:active"]}]})
+await tools.glasswing["hindsight_reflect"]({bank_id: "glasswing-k8s", query: "..."})
 ```
 
 ## NInfer model switch (single GPU)
@@ -194,4 +196,4 @@ sudo sysctl -w fs.inotify.max_user_instances=8192
 - **NodePorts:** app 30100+ (next: 30133); monitoring 30110-30112; traefik 32160/32504.
 - **Pod → gateway:** ClusterIP `mcp-gateway:3000` (NOT NodePort `:30105`).
 - **sudo:** tty/ppid-keyed — password per shell invocation (`echo "$SUDO_PW" | sudo -S ...`).
-- **Prefer MCP tools** (`kubernetes_*`, `dbhub_*`, `codeintel_*`, `open-notebook_*`) over shell brute-force.
+- **Prefer MCP tools** (`kubernetes_*`, `dbhub_*`, `codeintel_*`, `hindsight_*`, `flux_*`) over shell brute-force.

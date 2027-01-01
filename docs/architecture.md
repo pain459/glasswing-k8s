@@ -66,11 +66,12 @@ Monitoring reserves 30110-30112 (grafana/prometheus/alertmanager). Headlamp
 `:30118` is HELM-managed (not Flux). **Next app port: 30133.**
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): browser-mcp `:8931`, embeddings
-`:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, open-notebook-mcp
-`:8000`, ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent
-memory engine — native MCP `/mcp`; reuses CNPG Postgres + TEI embeddings +
-agentgateway LLM; replaces open-notebook once migrated), dreaming (windmill-scheduled
-Job — windmill cron trigger `f/automation/six-hourly-dreaming`; no service).
+`:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`, ninfer `:8080`
+(accessed via the gateway), **hindsight `:8888`** (agent memory engine — native
+MCP `/mcp`; reuses CNPG Postgres + TEI embeddings + agentgateway LLM; replaced
+open-notebook 2027-01-01), dreaming (windmill-scheduled Job — windmill cron
+trigger `f/automation/six-hourly-dreaming`; legacy, consolidation now native in
+hindsight; no service).
 
 ## Observability
 
@@ -101,10 +102,11 @@ retrieved via `kubectl get secret | base64 -d`. Full runbook:
 [secrets.md](secrets.md).
 
 Inventory (keys only): `grafana-admin-credentials` (monitoring),
-`open-notebook-secrets`, `mcp-gateway-secrets`, `jupyterlab-secrets`,
-`open-webui-secrets`, `stirling-pdf-secrets`, `enigma-secrets`,
-`ninfer-secrets`, `agentgateway-db-secrets`, `glasswing-postgres-superuser`,
-`codeintel-secrets`, `codeintel-git-secret`, `seaweedfs-s3-secrets`.
+`hindsight-secrets` (CNPG tenant DB creds), `mcp-gateway-secrets`,
+`jupyterlab-secrets`, `open-webui-secrets`, `stirling-pdf-secrets`,
+`enigma-secrets`, `ninfer-secrets`, `agentgateway-db-secrets`,
+`glasswing-postgres-superuser`, `codeintel-secrets`, `codeintel-git-secret`,
+`seaweedfs-s3-secrets`. (`open-notebook-secrets` retired 2027-01-01.)
 
 ## MCP + LLM gateway
 
@@ -116,19 +118,23 @@ BOTH MCP and LLM. Config = a ConfigMap (GitOps); `SESSION_KEY` sealed;
 
 Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 **prefixed per target** when there are multiple targets. UI + Tool Playground at
-`:30105/ui`. **Six registered targets (99 tools):**
+`:30105/ui`. **Six registered targets (95 tools):**
 
 | Target | Tools | Prefix | Backend |
 |---|---|---|---|
-| `open-notebook` | 33 | `open-notebook_*` | open-notebook-mcp bridge `:8000/mcp` |
+| `hindsight` | 29 | `hindsight_*` | hindsight native MCP `:8888/mcp` |
 | `codeintel` | 7 | `codeintel_*` | codeintel-mcp `:8000/mcp` |
 | `browser` | 31 | `browser_*` | Playwright MCP `:8931/mcp` |
 | `dbhub` | 2 | `dbhub_*` | DBHub `:8080/mcp` |
 | `kubernetes` | 14 | `kubernetes_*` | kubernetes-mcp-server `:8080/mcp` |
 | `flux` | 12 | `flux_*` | flux-mcp `:8080/mcp` |
 
-- **open-notebook** — long-term memory (session history, decisions, fixes, code
-  maps). Backend: open-notebook-mcp bridge → open-notebook API (`:5055`).
+- **hindsight** — agent memory engine (banks → memories → mental models →
+  directives). Backend: hindsight.glasswing.svc:8888 native MCP `/mcp`
+  (multi-bank). Replaces open-notebook (2027-01-01); reuses CNPG + TEI +
+  agentgateway. Tools: `retain`/`sync_retain`, `recall`, `reflect`,
+  `list_banks`/`get_bank`, `list_memories`/`get_memory`, `list_mental_models`,
+  `list_directives`, ... (29 total).
 - **codeintel** — code intelligence (tree-sitter symbol index + Zoekt content
   search over registered repos). Tools: `find_symbol`, `find_references`,
   `get_definition`, `search_code`, `list_repos`, `job_status`, `git_log`.
@@ -170,13 +176,12 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 **HuggingFace TEI CPU** (`text-embeddings-inference:cpu-1.10.1`,
 `BAAI/bge-small-en-v1.5` — 33M, 384-dim, MIT, CPU). `/data` PVC = HF model cache
 (no re-download). Serves OpenAI `/v1/embeddings` + native `/embed`. Wired into:
-- **open-notebook vector search** (credential `openai_compatible` → register →
-  auto-assign `default_embedding_model` → rebuild embeddings).
+- **hindsight embeddings** (`HINDSIGHT_API_EMBEDDINGS_PROVIDER=tei` →
+  `HINDSIGHT_API_EMBEDDINGS_TEI_URL`; bge-small-en-v1.5, 384-dim, auto-detected).
 - **gateway `/v1/embeddings`** (agents get embeddings directly, 384 dims).
 
-> **GOTCHA:** open-notebook vector search needs the DEFAULT embedding model set
-> (`POST /api/models/auto-assign`); registering a model alone → search errors
-> "configure one in the Models section".
+> **GOTCHA:** hindsight auto-detects embedding dims from TEI (384); the pgvector
+> schema must match. On a TEI model change, re-embed (dims must stay 384).
 
 ## Services catalog
 
@@ -185,8 +190,6 @@ The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
 | uptime-kuma | `manifests/uptime-kuma/` | Deployment | :30100 |
 | homarr | `manifests/homarr/` | Deployment | :30101; service directory / dashboard; PVC `homarr-appdata` (board state) |
 | plex | `manifests/plex/` | StatefulSet | :30102; hostNetwork; CPU-only; hostPath `/mnt/cold/media` (ro) |
-| open-notebook | `manifests/open-notebook/` | Deployment + SurrealDB StatefulSet | :30103 web / :30104 API |
-| open-notebook-mcp | `manifests/open-notebook-mcp/` | Deployment | ClusterIP :8000; gateway target |
 | mcp-gateway | `manifests/mcp-gateway/` | Deployment (×2) | :30105; MCP + LLM |
 | cyberchef / it-tools / datetime | `manifests/*/` | Deployment | :30106-30108; stateless |
 | stirling-pdf | `manifests/stirling-pdf/` | StatefulSet | :30109; PVC |

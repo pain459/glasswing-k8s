@@ -39,8 +39,8 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30100 | uptime-kuma | http://192.168.68.62:30100 |
 | 30101 | **homarr** (service directory / dashboard) | http://192.168.68.62:30101 |
 | 30102 | plex (hostNetwork; also 32400 + GDM UDP 32414) | http://192.168.68.62:30102 |
-| 30103 | open-notebook web | http://192.168.68.62:30103 |
-| 30104 | open-notebook API | http://192.168.68.62:30104 |
+| 30103 | ~~open-notebook web~~ (retired 2027-01-01 — hindsight) | — |
+| 30104 | ~~open-notebook API~~ (retired 2027-01-01 — hindsight) | — |
 | 30105 | **mcp-gateway** (MCP `/mcp`, UI `/ui`, LLM `/v1`) | http://192.168.68.62:30105 |
 | 30106 | cyberchef | http://192.168.68.62:30106 |
 | 30107 | it-tools | http://192.168.68.62:30107 |
@@ -77,21 +77,22 @@ check-updates, stack-health-check) are windmill cron triggers now.
 
 **Next app port: 30133.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
-open-notebook-mcp `:8000`, ninfer `:8080` (accessed via the gateway), **hindsight
-`:8888`** (agent memory engine — native MCP `/mcp`, replaces open-notebook once
-migrated; reuses CNPG Postgres + TEI embeddings + agentgateway LLM), dreaming
-(windmill cron trigger `f/automation/six-hourly-dreaming` triggers a k8s Job via
-the windmill worker + windmill-sa RBAC).
+ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent memory
+engine — native MCP `/mcp`; replaced open-notebook 2027-01-01; reuses CNPG
+Postgres + TEI embeddings + agentgateway LLM), dreaming (windmill cron trigger
+`f/automation/six-hourly-dreaming` triggers a k8s Job via the windmill worker +
+windmill-sa RBAC — legacy; consolidation now native in hindsight).
 
 ## For agents
 
-The agent operating protocol lives in `~/.config/opencode/AGENTS.md` (Open
-Notebook + codeintel-mcp + browser + dbhub + kubernetes + flux MCP tools, prefixed
-per target, plus installed agent skills — `gitops-cluster-debug`, `mcp-builder`,
+The agent operating protocol lives in `~/.config/opencode/AGENTS.md` (Hindsight
++ codeintel-mcp + browser + dbhub + kubernetes + flux MCP tools, prefixed per
+target, plus installed agent skills — `gitops-cluster-debug`, `mcp-builder`,
 `skill-creator`, `repo-survey`). Durable knowledge (Code Maps, Refs, Gotchas,
-Runbooks) is in the Open Notebook (`glasswing-k8s` notebook); the Index note
-catalogs it all. Prefer the MCP tools (`kubernetes_*`, `dbhub_*`, `codeintel_*`,
-`open-notebook_*`, `flux_*`) over shell brute-force — see AGENTS.md Section 15.
+Runbooks) is in **Hindsight** (the `glasswing-k8s` bank); `recall` retrieves it,
+mental models + directives catalog and shape it. Prefer the MCP tools
+(`kubernetes_*`, `dbhub_*`, `codeintel_*`, `hindsight_*`, `flux_*`) over shell
+brute-force — see AGENTS.md Section 15.
 
 ## Conventions
 

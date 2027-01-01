@@ -74,9 +74,8 @@ data:
         # Tool names are prefixed with the target name when there are
         # multiple targets. Register only WORKING stacks — add each
         # MCP server as its stack is migrated to k8s.
-        - name: open-notebook
-          mcp:
-            host: http://open-notebook-mcp.glasswing.svc:8000/mcp
+        # (open-notebook target retired 2027-01-01 — replaced by hindsight
+        # native MCP; open-notebook-mcp bridge pruned.)
         - name: codeintel
           mcp:
             host: http://codeintel-mcp.glasswing.svc:8000/mcp

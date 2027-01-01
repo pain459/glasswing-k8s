@@ -22,7 +22,7 @@ plaintext value  ──kubeseal──▶  SealedSecret YAML (committed to git, e
 | SealedSecret (git) | Secret (cluster) | Namespace | Keys | Used by |
 |---|---|---|---|---|
 | `manifests/monitoring/grafana-admin-sealed.yaml` | `grafana-admin-credentials` | `monitoring` | `admin-user`, `admin-password` | Grafana (kps helm) |
-| `manifests/open-notebook/open-notebook-secrets.yaml` | `open-notebook-secrets` | `glasswing` | `surreal-password`, `open-notebook-encryption-key`, `open-notebook-password` | Open Notebook (+ SurrealDB) |
+| `manifests/postgres/hindsight-secrets.yaml` | `hindsight-secrets` | `glasswing` | `username`, `password` (CNPG basic-auth) | CNPG `DatabaseRole/hindsight` + `hindsight` (DATABASE_URL) |
 | `manifests/postgres/agentgateway-db-secrets.yaml` | `agentgateway-db-secrets` | `glasswing` | `username`, `password` (CNPG basic-auth), `db-password` (gateway env) | CNPG `DatabaseRole/agentgateway` + `mcp-gateway` |
 | `manifests/postgres/glasswing-postgres-superuser.yaml` | `glasswing-postgres-superuser` | `glasswing` | `username` (`postgres`), `password` | CNPG superuser + `postgres-backup` CronJob |
 
@@ -41,15 +41,15 @@ The unsealed Secret lives in the cluster — decode the key you need:
 kubectl get secret grafana-admin-credentials -n monitoring \
   -o jsonpath='{.data.admin-password}' | base64 -d
 
-# Open Notebook UI login password
-kubectl get secret open-notebook-secrets -n glasswing \
-  -o jsonpath='{.data.open-notebook-password}' | base64 -d
+# Hindsight CNPG tenant DB password (hindsight connects via DATABASE_URL)
+kubectl get secret hindsight-secrets -n glasswing \
+  -o jsonpath='{.data.password}' | base64 -d
 ```
 
 List all keys of a secret first if unsure:
 
 ```bash
-kubectl get secret open-notebook-secrets -n glasswing -o json | jq '.data | keys'
+kubectl get secret hindsight-secrets -n glasswing -o json | jq '.data | keys'
 ```
 
 ## Rotate a value (same keys)
@@ -60,25 +60,26 @@ kubectl get secret open-notebook-secrets -n glasswing -o json | jq '.data | keys
 ```bash
 NEW_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)"
 
-kubectl create secret generic open-notebook-secrets -n glasswing \
+kubectl create secret generic hindsight-secrets -n glasswing \
   --dry-run=client \
-  --from-literal=open-notebook-password="$NEW_PASSWORD" \
+  --from-literal=username="hindsight" \
+  --from-literal=password="$NEW_PASSWORD" \
   # ... repeat --from-literal for the OTHER keys with their current values
   #     (retrieve them first — sealed YAML can't be unsealed!) \
   -o yaml | kubeseal \
     --controller-name=sealed-secrets \
     --controller-namespace=kube-system \
     --format yaml \
-  > manifests/open-notebook/open-notebook-secrets.yaml
+  > manifests/postgres/hindsight-secrets.yaml
 ```
 
 3. `kubectl apply -f <sealed file>` (or commit + let Flux sync).
 4. **Restart consumers** — env-var secrets are read at pod start:
    `kubectl rollout restart deployment/<name> -n <ns>`.
 
-> ⚠️ Rotating a key whose OLD value is baked into data (e.g. Open Notebook's
-> encryption key encrypts stored content) makes the old data unreadable unless
-> the app supports re-encryption. Rotate deliberately, not casually.
+> ⚠️ Rotating a CNPG tenant password also rotates the DB role's password
+> (CNPG `DatabaseRole` + `cnpg.io/reload`), so restart the consumer (e.g.
+> hindsight) so its `DATABASE_URL` picks up the new value. Rotate deliberately.
 
 ## Add a secret for a new service
 
