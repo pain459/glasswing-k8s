@@ -1,4 +1,4 @@
-# Embeddings — small CPU embeddings model (HuggingFace TEI) for open-notebook
+# Embeddings — small CPU embeddings model (HuggingFace TEI) for hindsight
 # vector search (+ any in-cluster consumer needing /v1/embeddings).
 #
 # Model: BAAI/bge-small-en-v1.5 (33M params, 384 dims, MIT, CPU-friendly, ~133MB).
@@ -6,8 +6,8 @@
 # listens on :80; /data is the HF model cache (PVC — model persists, no re-download).
 # OpenAI-compatible /v1/embeddings + native /embed; /health + /info probes.
 # LAN-only / in-cluster (ClusterIP, no API key — consistent with other stacks).
-# open-notebook wires it as an `openai_compatible` credential
-# (base_url http://embeddings.glasswing.svc/v1, modalities [embedding]).
+# hindsight consumes it via the TEI provider
+# (HINDSIGHT_API_EMBEDDINGS_TEI_URL=http://embeddings.glasswing.svc).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

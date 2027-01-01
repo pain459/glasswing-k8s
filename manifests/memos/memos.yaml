@@ -1,4 +1,4 @@
-# Memos — privacy-first note-taking (complements Open Notebook).
+# Memos — privacy-first note-taking (human notes; distinct from agent memory).
 # Port registry: 30117 → 5230. PVC for /var/opt/memos (SQLite + assets).
 # Pinned stable release (calendar versioning; no `v` prefix). First account
 # is created on first run via the UI.

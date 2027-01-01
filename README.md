@@ -42,15 +42,15 @@ Every service is a NodePort service in the `glasswing` namespace. Full port
 registry: [docs/README.md](docs/README.md#service-directory-nodeport-registry).
 Service directory (browseable UI): **Homepage** `http://192.168.68.62:30101`.
 
-Highlights: mcp-gateway `:30105` (MCP `/mcp` — **6 targets / 99 tools** — + LLM
-`/v1` + UI `/ui`), open-notebook `:30103`/`:30104`, grafana `:30110`, codeintel
-control-plane `:30119`. Next app port: **30126**. No DNS, no ingress required —
+Highlights: mcp-gateway `:30105` (MCP `/mcp` — **6 targets / 94 tools** — + LLM
+`/v1` + UI `/ui`), hindsight Control Plane `:30133`, grafana `:30110`, codeintel
+control-plane `:30119`. Next app port: **30134**. No DNS, no ingress required —
 kube-proxy serves NodePorts on the node IP directly.
 
 Gateway-only stacks (ClusterIP, no NodePort/UI): `browser-mcp` (:8931),
 `embeddings` (TEI, :80), `dbhub` (:8080), `kubernetes-mcp` (:8080),
-`flux-mcp` (:8080), `open-notebook-mcp` (:8000), `ninfer` (:8080). Dreaming runs
-as a Dagu-scheduled Job (no service; Dagu UI `:30125`).
+`flux-mcp` (:8080), `hindsight` (:8888), `ninfer` (:8080). Dreaming is a
+windmill cron nudge (no service; windmill UI `:30132`).
 
 ## Update flow (GitOps)
 

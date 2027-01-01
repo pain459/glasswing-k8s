@@ -11,8 +11,8 @@
 # with the ninfer ConfigMap (scripts/switch-model.sh).
 #
 # TARGETS: only WORKING stacks are registered (add more as they migrate).
-# Currently: open-notebook (via the open-notebook-mcp bridge, stateless HTTP,
-# /mcp path; the bridge auths upstream to the notebook API; inbound needs none)
+# Currently: hindsight (native MCP at /mcp, multi-bank agent memory; inbound
+# needs none — ClusterIP + gateway-only, sessionAffinity ClientIP for HA)
 # + codeintel (codeintel-mcp k8s port, stateless streamable HTTP at /mcp)
 # + browser (Playwright MCP standalone HTTP at /mcp; --caps=vision for the
 # vision-enabled resident model; ClusterIP, gateway-only).
@@ -154,7 +154,7 @@ data:
             apiKey: "$NINFER_API_KEY"
         # Embeddings backend (TEI bge-small-en-v1.5, 384 dims) — serves
         # /v1/embeddings for agents doing their own RAG. Same TEI service that
-        # feeds open-notebook vector search (embeddings.glasswing.svc/v1).
+        # feeds hindsight embeddings (embeddings.glasswing.svc/v1).
         - name: bge-small-en-v1.5
           provider:
             custom:
