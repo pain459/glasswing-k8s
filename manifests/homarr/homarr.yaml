@@ -1,13 +1,17 @@
 # Homarr — drag-and-drop dashboard (the daily-driver start page).
 # REPLACED gethomepage (removed 2026-12-31, commit 4858d2d) and took over its
-# port :30101. Homarr v2: boards built in the web UI (state in the PVC, not
-# git), 100+ service integrations, rich widgets, built-in auth, themes.
+# port :30101. Homarr v2: boards built in the web UI, 100+ service integrations,
+# rich widgets, built-in auth, themes.
 #
 #   - Image: ghcr.io/homarr-labs/homarr:v2.17.1 (pinned; Dec 2026 release line).
 #   - Port 7575 (container) -> NodePort 30101 (old homepage port; registry 30100+).
-#   - /appdata PVC holds the SQLite db + config (backup = PVC snapshot; the
-#     existing postgres-backup/seaweedfs-backup pattern doesn't cover it —
-#     add to a backup job if it grows critical).
+#   - Database: shared CNPG Postgres (tenant DB homarr) — MOVED OFF SQLite
+#     2027-01-01 (GOA: one database, CNPG-managed backups, no separate SQLite).
+#     DB_DRIVER=node-postgres + DB_HOST/PORT/NAME/USER + DB_PASSWORD from
+#     homarr-db-secrets. Homarr auto-creates its schema (Drizzle migrations) on
+#     first connect. Data migrated from the old SQLite (scripts/migrate-homarr-to-postgres.py).
+#   - /appdata PVC: now only redis cache + trusted-certificates (the SQLite db is
+#     gone). Kept for redis/certs; shrink candidate if desired.
 #   - SECRET_ENCRYPTION_KEY (64-hex) from SealedSecret homarr-secrets — REQUIRED,
 #     encrypts integration secrets at rest; keep stable across upgrades.
 #   - First run: onboarding wizard creates the admin user (no preset creds).
@@ -60,6 +64,27 @@ spec:
                 secretKeyRef:
                   name: homarr-secrets
                   key: secret-encryption-key
+            # --- Database: shared CNPG Postgres (moved off SQLite 2027-01-01) ---
+            # GOA: reuse glasswing-postgres (tenant DB homarr, role homarr) instead
+            # of a separate SQLite file. Homarr auto-creates its schema (Drizzle
+            # migrations) on first connect. DB password from homarr-db-secrets.
+            - name: DB_DRIVER
+              value: "node-postgres"
+            - name: DB_DIALECT
+              value: "postgresql"
+            - name: DB_HOST
+              value: "glasswing-postgres-rw.glasswing.svc"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "homarr"
+            - name: DB_USER
+              value: "homarr"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: homarr-db-secrets
+                  key: password
           livenessProbe:
             httpGet:
               path: /
