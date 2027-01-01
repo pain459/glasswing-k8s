@@ -26,6 +26,8 @@ cp .env.example .env
 ./run.sh qwen4-35b-a3b-gsq               # start (recommended default)
 ./run.sh qwen4-35b-a3b-gsq-iq3xxs-uncensored  # uncensored variant
 ./run.sh muse-glimmer-1.5-30b-iq3xxs     # Muse Glimmer
+./run.sh qwen4-35b-a3b-dealign-uncensored # uncensored (DealignAI weights)
+./run.sh muse-glimmer-1.5-30b-nvfp4-uncensored # uncensored NVFP4 (131K ctx)
 ./run.sh --status                        # what's running
 ./run.sh --stop                          # stop it
 ```
@@ -50,7 +52,7 @@ curl -s http://127.0.0.1:18084/v1/chat/completions \
     "max_tokens": 128
   }'
 ```
-Replace port/model with the one you started (18082/ud, 18084/gsq, 18086/gsq-iq3xxs-uncensored, 18087/museglimmer).
+Replace port/model with the one you started (18082/ud, 18084/gsq, 18086/gsq-iq3xxs-uncensored, 18087/museglimmer, 18088/qwen4dealignunc, 18089/museglimmerunc).
 
 ## Available models (pinned)
 
@@ -60,6 +62,8 @@ Replace port/model with the one you started (18082/ud, 18084/gsq, 18086/gsq-iq3x
 | `qwen4-35b-a3b-gsq` | `qwen4gsq` | 18084 | recommended general default |
 | `qwen4-35b-a3b-gsq-iq3xxs-uncensored` | `qwen4gsq3xxsunc` | 18086 | uncensored; large BF16 n-gram table on disk |
 | `muse-glimmer-1.5-30b-iq3xxs` | `museglimmer` | 18087 | 1M ctx, vision+video enabled, thinking on by default |
+| `qwen4-35b-a3b-dealign-uncensored` | `qwen4dealignunc` | 18088 | uncensored (DealignAI weights); BF16 n-gram table reused from qwen4gsq3xxsunc dir |
+| `muse-glimmer-1.5-30b-nvfp4-uncensored` | `museglimmerunc` | 18089 | uncensored NVFP4 (OpenUncensored ablation); 131K ctx, vision+video |
 
 Source of truth for images/artifacts/checksums: `./compose.yaml` and
 `./config/models.lock.json`. Per-model runtime flags: `./config/config-*/ninfer.ini`.

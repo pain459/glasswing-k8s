@@ -74,3 +74,29 @@ services:
       - ./config/config-museglimmer:/config:ro
       - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-museglimmer:/cache
     command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
+
+  ninfer-qwen4dealignunc:
+    <<: *common
+    image: ${NINFER_QWEN4DEALIGNUNC_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89}
+    container_name: basic-ninfer-qwen4dealignunc
+    profiles: ["qwen4dealignunc"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_QWEN4DEALIGNUNC_PORT:-18088}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-qwen4dealignunc:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-qwen4dealignunc:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]
+
+  ninfer-museglimmerunc:
+    <<: *common
+    image: ${NINFER_MUSEGLIMMERUNC_IMAGE:-ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89}
+    container_name: basic-ninfer-museglimmerunc
+    profiles: ["museglimmerunc"]
+    ports:
+      - "${NINFER_BIND_IP:-127.0.0.1}:${NINFER_MUSEGLIMMERUNC_PORT:-18089}:8080"
+    volumes:
+      - ${NINFER_MODEL_DIR:-/mnt/storage/ninfer/models}:/models:ro
+      - ./config/config-museglimmerunc:/config:ro
+      - ${NINFER_CACHE_DIR:-/srv/glasswing/ninfer}/cache-museglimmerunc:/cache
+    command: ["serve", "--config", "/config/ninfer.ini", "--models-preset", "/config/models.ini", "--api-key", "${NINFER_API_KEY}"]

@@ -152,6 +152,24 @@ data:
             baseUrl: "http://ninfer.glasswing.svc:8080/v1"
             model: muse-glimmer-1.5-30b-iq3xxs
             apiKey: "$NINFER_API_KEY"
+        - name: qwen4-35b-a3b-dealign-uncensored
+          provider:
+            custom:
+              formats:
+                - type: completions
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: qwen4-35b-a3b-dealign-uncensored
+            apiKey: "$NINFER_API_KEY"
+        - name: muse-glimmer-1.5-30b-nvfp4-uncensored
+          provider:
+            custom:
+              formats:
+                - type: completions
+          params:
+            baseUrl: "http://ninfer.glasswing.svc:8080/v1"
+            model: muse-glimmer-1.5-30b-nvfp4-uncensored
+            apiKey: "$NINFER_API_KEY"
         # Embeddings backend (TEI bge-small-en-v1.5, 384 dims) — serves
         # /v1/embeddings for agents doing their own RAG. Same TEI service that
         # feeds hindsight embeddings (embeddings.glasswing.svc/v1).

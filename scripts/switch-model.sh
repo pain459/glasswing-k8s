@@ -11,6 +11,8 @@
 # Model IDs (switchable profiles):
 #   qwen4-35b-a3b-gsq-iq3xxs-uncensored  (uncensored)          [registered in gateway]
 #   muse-glimmer-1.5-30b-iq3xxs          (1M ctx, vision)      [registered in gateway]
+#   qwen4-35b-a3b-dealign-uncensored     (uncensored, DealignAI weights) [registered in gateway]
+#   muse-glimmer-1.5-30b-nvfp4-uncensored (uncensored, NVFP4, 131K ctx) [registered in gateway]
 #   qwen4-35b-a3b-gsq                    (general default)     [not registered by default]
 #   qwen4-35b-a3b-ud                     (KNOWN BOOT ISSUE: vision-residency vs runtime)
 #
@@ -51,6 +53,12 @@ CACHE[qwen4-35b-a3b-gsq-iq3xxs-uncensored]=cache-qwen4gsq3xxsunc
 PROFILE[muse-glimmer-1.5-30b-iq3xxs]=museglimmer
 IMAGE[muse-glimmer-1.5-30b-iq3xxs]="ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89"
 CACHE[muse-glimmer-1.5-30b-iq3xxs]=cache-museglimmer
+PROFILE[qwen4-35b-a3b-dealign-uncensored]=qwen4dealignunc
+IMAGE[qwen4-35b-a3b-dealign-uncensored]="ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89"
+CACHE[qwen4-35b-a3b-dealign-uncensored]=cache-qwen4dealignunc
+PROFILE[muse-glimmer-1.5-30b-nvfp4-uncensored]=museglimmerunc
+IMAGE[muse-glimmer-1.5-30b-nvfp4-uncensored]="ghcr.io/iamwavecut/ninfer-all:cuda12.9-ec9fbf6a9003@sha256:eff6678b0de679f142c07fb4658692b1271f65f83faabad75ebc59537f95aa89"
+CACHE[muse-glimmer-1.5-30b-nvfp4-uncensored]=cache-museglimmerunc
 
 die() { echo "[FAIL] $*" >&2; exit 1; }
 
@@ -169,7 +177,7 @@ p.write_text(t)
 PYEOF
 
   echo "[4/6] Gateway llm.models: all models pre-registered (no patch needed; resident = ninfer backend)."
-  # When all 4 models are registered in the gateway, switching only changes the
+  # When all models are registered in the gateway, switching only changes the
   # ninfer backend (ConfigMap/image/cache). The gateway keeps the full model list.
 
   echo "[5/6] Committing + pushing..."

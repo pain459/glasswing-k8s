@@ -97,6 +97,8 @@ make ninfer-list        # switchable profiles
 make ninfer-status      # resident vs gateway-advertised
 make ninfer-switch MODEL=qwen4-35b-a3b-gsq-iq3xxs-uncensored
 make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs
+make ninfer-switch MODEL=qwen4-35b-a3b-dealign-uncensored
+make ninfer-switch MODEL=muse-glimmer-1.5-30b-nvfp4-uncensored
 # verify
 curl -s http://192.168.68.62:30105/v1/models -H "Authorization: Bearer test"
 ```

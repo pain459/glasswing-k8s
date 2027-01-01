@@ -163,13 +163,16 @@ make ninfer-list       # switchable profiles
 make ninfer-status     # resident (loaded) vs gateway-advertised
 make ninfer-switch MODEL=qwen4-35b-a3b-gsq-iq3xxs-uncensored
 make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs
+make ninfer-switch MODEL=qwen4-35b-a3b-dealign-uncensored
+make ninfer-switch MODEL=muse-glimmer-1.5-30b-nvfp4-uncensored
 ```
 
 `scripts/switch-model.sh` regenerates `ninfer-config.yaml`, patches `ninfer.yaml`
 (cache + image), commits + pushes, Flux-reconciles, waits for rollout, then POLLS
 ninfer `/v1/models` + sends a real chat completion. **Clean exit = SWITCH
 CONFIRMED.** Registered gateway models: `qwen4-35b-a3b-gsq-iq3xxs-uncensored`,
-`muse-glimmer-1.5-30b-iq3xxs`.
+`muse-glimmer-1.5-30b-iq3xxs`, `qwen4-35b-a3b-dealign-uncensored`,
+`muse-glimmer-1.5-30b-nvfp4-uncensored`.
 
 ## PostgreSQL tenants + backups
 

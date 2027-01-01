@@ -18,6 +18,8 @@ help: ## Show this help
 	@echo "  make ninfer-status"
 	@echo "  make ninfer-switch MODEL=qwen4-35b-a3b-gsq-iq3xxs-uncensored"
 	@echo "  make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs"
+	@echo "  make ninfer-switch MODEL=qwen4-35b-a3b-dealign-uncensored"
+	@echo "  make ninfer-switch MODEL=muse-glimmer-1.5-30b-nvfp4-uncensored"
 
 ninfer-status: ## Show resident (loaded) vs gateway-advertised models
 	bash scripts/switch-model.sh --status

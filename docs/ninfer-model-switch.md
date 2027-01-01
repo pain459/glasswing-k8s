@@ -4,12 +4,14 @@ One RTX 4090 = **one resident model at a time**. The model runs as the `ninfer` 
 
 ## Registered gateway models (pick one of these)
 
-Only these two are registered in the gateway (and in `~/.config/opencode/opencode.json`):
+These four are registered in the gateway (and in `~/.config/opencode/opencode.json`):
 
 | model-id | notes |
 |---|---|
-| `qwen4-35b-a3b-gsq-iq3xxs-uncensored` | uncensored |
+| `qwen4-35b-a3b-gsq-iq3xxs-uncensored` | uncensored (resident) |
 | `muse-glimmer-1.5-30b-iq3xxs` | 1M ctx, vision+video |
+| `qwen4-35b-a3b-dealign-uncensored` | uncensored (DealignAI weights, tuned MTP + DFlash2, 22.3 GiB) |
+| `muse-glimmer-1.5-30b-nvfp4-uncensored` | uncensored (NVFP4, OpenUncensored ablation, 131K ctx) |
 
 > Other profiles exist in `basic_ninfer/config/` (e.g. `qwen4-35b-a3b-gsq`, `qwen4-35b-a3b-ud` — known boot issue) but are **not registered** in the gateway by default. A non-resident / unregistered name fails at the backend until made resident (and registered).
 
@@ -24,6 +26,8 @@ make ninfer-status    # show resident (actually loaded) vs gateway-advertised mo
 # switch resident model (commit + Flux + rollout + WAIT + verify)
 make ninfer-switch MODEL=qwen4-35b-a3b-gsq-iq3xxs-uncensored
 make ninfer-switch MODEL=muse-glimmer-1.5-30b-iq3xxs
+make ninfer-switch MODEL=qwen4-35b-a3b-dealign-uncensored
+make ninfer-switch MODEL=muse-glimmer-1.5-30b-nvfp4-uncensored
 ```
 
 Equivalent script form:

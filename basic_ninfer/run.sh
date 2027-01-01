@@ -10,7 +10,7 @@ set -Eeuo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMPOSE=(docker compose --env-file "$DIR/.env" -f "$DIR/compose.yaml")
 
-ALL_CONTAINERS=(basic-ninfer-qwen4ud basic-ninfer-qwen4gsq basic-ninfer-qwen4gsq3xxsunc basic-ninfer-museglimmer)
+ALL_CONTAINERS=(basic-ninfer-qwen4ud basic-ninfer-qwen4gsq basic-ninfer-qwen4gsq3xxsunc basic-ninfer-museglimmer basic-ninfer-qwen4dealignunc basic-ninfer-museglimmerunc)
 
 usage() {
   cat <<'EOF'
@@ -21,6 +21,8 @@ Models (pick ONE; only one runs at a time on the RTX 4090):
   qwen4-35b-a3b-gsq                   (profile qwen4gsq)       port 18084  [recommended default]
   qwen4-35b-a3b-gsq-iq3xxs-uncensored (profile qwen4gsq3xxsunc) port 18086 [uncensored]
   muse-glimmer-1.5-30b-iq3xxs         (profile museglimmer)    port 18087
+  qwen4-35b-a3b-dealign-uncensored    (profile qwen4dealignunc) port 18088 [uncensored, DealignAI weights]
+  muse-glimmer-1.5-30b-nvfp4-uncensored (profile museglimmerunc) port 18089 [uncensored, NVFP4, 131K ctx]
 
 Examples:
   ./run.sh qwen4-35b-a3b-gsq
@@ -46,6 +48,10 @@ resolve() {
     qwen4-35b-a3b-gsq-iq3xxs-uncensored|qwen4gsq3xxsunc)
                                                 PROFILE=qwen4gsq3xxsunc; CONTAINER=basic-ninfer-qwen4gsq3xxsunc; PORT="${NINFER_QWEN4GSQ3XXSUNC_PORT:-18086}"; MODEL="qwen4-35b-a3b-gsq-iq3xxs-uncensored" ;;
     muse-glimmer-1.5-30b-iq3xxs|museglimmer)    PROFILE=museglimmer;    CONTAINER=basic-ninfer-museglimmer;    PORT="${NINFER_MUSEGLIMMER_PORT:-18087}"; MODEL="muse-glimmer-1.5-30b-iq3xxs" ;;
+    qwen4-35b-a3b-dealign-uncensored|qwen4dealignunc)
+                                                PROFILE=qwen4dealignunc; CONTAINER=basic-ninfer-qwen4dealignunc; PORT="${NINFER_QWEN4DEALIGNUNC_PORT:-18088}"; MODEL="qwen4-35b-a3b-dealign-uncensored" ;;
+    muse-glimmer-1.5-30b-nvfp4-uncensored|museglimmerunc)
+                                                PROFILE=museglimmerunc; CONTAINER=basic-ninfer-museglimmerunc;  PORT="${NINFER_MUSEGLIMMERUNC_PORT:-18089}"; MODEL="muse-glimmer-1.5-30b-nvfp4-uncensored" ;;
     *) die "Unknown model '$1'. Run ./run.sh --list" ;;
   esac
   BIND_IP="${NINFER_BIND_IP:-127.0.0.1}"

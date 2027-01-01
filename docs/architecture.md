@@ -166,6 +166,8 @@ resident NInfer model (single GPU). Only the **resident** model is loaded (singl
 RTX 4090); registered models:
 - `qwen4-35b-a3b-gsq-iq3xxs-uncensored` (vision-enabled; the resident model)
 - `muse-glimmer-1.5-30b-iq3xxs`
+- `qwen4-35b-a3b-dealign-uncensored` (DealignAI uncensored weights)
+- `muse-glimmer-1.5-30b-nvfp4-uncensored` (NVFP4 uncensored)
 - `bge-small-en-v1.5` (embeddings backend → `embeddings.glasswing.svc/v1`)
 
 The gateway injects the real `NINFER_API_KEY` (env from `ninfer-secrets`);
