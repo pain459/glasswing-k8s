@@ -119,7 +119,7 @@ BOTH MCP and LLM. Config = a ConfigMap (GitOps); `SESSION_KEY` sealed;
 
 Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 **prefixed per target** when there are multiple targets. UI + Tool Playground at
-`:30105/ui`. **Six registered targets (95 tools):**
+`:30105/ui`. **Six registered targets (94 tools):**
 
 | Target | Tools | Prefix | Backend |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Virtual-MCP multiplexing federates targets behind ONE endpoint. Tool names are
 | `codeintel` | 7 | `codeintel_*` | codeintel-mcp `:8000/mcp` |
 | `browser` | 31 | `browser_*` | Playwright MCP `:8931/mcp` |
 | `dbhub` | 2 | `dbhub_*` | DBHub `:8080/mcp` |
-| `kubernetes` | 14 | `kubernetes_*` | kubernetes-mcp-server `:8080/mcp` |
+| `kubernetes` | 13 | `kubernetes_*` | kubernetes-mcp-server `:8080/mcp` |
 | `flux` | 12 | `flux_*` | flux-mcp `:8080/mcp` |
 
 - **hindsight** — agent memory engine (banks → memories → mental models →
