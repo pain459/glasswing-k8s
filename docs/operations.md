@@ -107,10 +107,16 @@ kubectl get secret <name> -n <ns> -o jsonpath='{.data.<key>}' | base64 -d
 ## Homarr (service directory / dashboard)
 
 Homarr (`:30101`, `manifests/homarr/`) is the daily-driver dashboard; its board
-state lives in the `homarr-appdata` PVC (SQLite), NOT in git. Add services via
-the Homarr web UI (or its REST API at `/api` with an `apikey` header from
-`/manage/tools/api`). Icons resolve from Homarr's synced icon repositories
-(selfhst/icons, dashboard-icons) or an app's own favicon.
+state lives in the shared CNPG Postgres (tenant DB `homarr`, role `homarr`) —
+moved off SQLite 2027-01-01 (GOA: one database, CNPG-managed backups). The
+`homarr-appdata` PVC now only holds the redis cache + trusted-certificates.
+Homarr auto-creates its schema (Drizzle migrations) on first connect. Add
+services via the Homarr web UI (or its REST API at `/api` with an `apikey`
+header from `/manage/tools/api`). Icons resolve from Homarr's synced icon
+repositories (selfhst/icons, dashboard-icons) or an app's own favicon.
+One-time SQLite->Postgres data migration: `scripts/migrate-homarr-to-postgres.py`
+(superuser + `session_replication_role=replica`, TRUNCATE CASCADE for a clean
+slate, type-convert booleans/timestamps).
 
 ## Helm upgrades (chart fetch times out → local untar)
 

@@ -228,3 +228,4 @@ basic_ninfer/.env
 
 # agent memory fallback buffer
 .agent-memory/
+.backup/
