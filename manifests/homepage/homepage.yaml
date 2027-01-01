@@ -49,6 +49,9 @@ spec:
             allowPrivilegeEscalation: false
           volumeMounts:
             - { name: config, mountPath: /app/config }
+            # Homepage writes logs to /app/config/logs; the ConfigMap mount is
+            # read-only, so overlay a writable emptyDir at that subdir.
+            - { name: logs, mountPath: /app/config/logs }
           resources:
             requests: { memory: 128Mi, cpu: 100m }
             limits: { memory: 512Mi }
@@ -72,6 +75,8 @@ spec:
         - name: config
           configMap:
             name: homepage-config
+        - name: logs
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: ConfigMap
