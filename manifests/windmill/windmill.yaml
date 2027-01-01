@@ -1,0 +1,205 @@
+# Windmill — scripts→tools/workflows platform (Rust; AGPL-3.0).
+# Port registry: 30132 -> 8000 (server UI/API). The worker is INTERNAL only
+# (no Service) — it pulls jobs over the shared postgres, never serves HTTP.
+# DB: shared CNPG tenant `windmill` (manifests/postgres/windmill.yaml +
+# windmill-secrets.yaml). DATABASE_URL comes from SealedSecret windmill-db-url
+# (sealed from the cluster secret AFTER Flux created the tenant — two-commit flow).
+# Worker: no listen port, so no tcp probes; kubelet restarts it on container exit.
+#   FAVOR_UNSHARE_PID (PID-namespace isolation, compose sets privileged=true for
+#   it) is deliberately NOT set — worker stays unprivileged per house securityContext.
+# Base URL: windmill builds links from the Host header, so NodePort URLs work;
+#   TRUSTED_PROXIES is empty (kube-proxy preserves the client IP at NodePort).
+# First signup becomes the admin user (self-host default) — confirm on first login.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: windmill-server
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: windmill
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: windmill
+        app.kubernetes.io/component: server
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: windmill
+          image: ghcr.io/windmill-labs/windmill:1.924.2
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: MODE
+              value: "server"
+            - name: TRUSTED_PROXIES
+              value: ""
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: windmill-db-url
+                  key: DATABASE_URL
+          volumeMounts:
+            # Server downloads the hub search embedding model on first start;
+            # cache it so restarts don't re-download (TEI pattern).
+            - name: model-cache
+              mountPath: /tmp/windmill/cache/huggingface
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 1Gi }
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: windmill-server-cache
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: windmill-worker
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: windmill
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: windmill
+        app.kubernetes.io/component: worker
+    spec:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: windmill-worker
+          image: ghcr.io/windmill-labs/windmill:1.924.2
+          env:
+            - name: TZ
+              value: "Asia/Kolkata"
+            - name: MODE
+              value: "worker"
+            - name: WORKER_GROUP
+              value: "default"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: windmill-db-url
+                  key: DATABASE_URL
+          volumeMounts:
+            # Dependency cache (job installs) + job logs — persisted so restarts
+            # don't re-download deps and history survives.
+            - name: dep-cache
+              mountPath: /tmp/windmill/cache
+            - name: logs
+              mountPath: /tmp/windmill/logs
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 2Gi }
+          # No probes: the worker listens on NO port (it pulls jobs over postgres);
+          # kubelet restarts the container if the process exits.
+      volumes:
+        - name: dep-cache
+          persistentVolumeClaim:
+            claimName: windmill-worker-cache
+        - name: logs
+          persistentVolumeClaim:
+            claimName: windmill-worker-logs
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: windmill-server-cache
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: windmill-worker-cache
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: windmill-worker-logs
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: windmill
+  namespace: glasswing
+  labels:
+    app.kubernetes.io/name: windmill
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: windmill
+    app.kubernetes.io/component: server
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30132

@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: windmill-db-url
+  namespace: glasswing
+spec:
+  encryptedData:
+    DATABASE_URL: AgA+eK32odFHPsDCQoJ5KKrL06amHxQSFFR1DXVayd4ctLGrfEA4azGIrD/xA4M5jJ+l4YqN5TYygI8tlSUXpGKYwb9TNxtftjDfE7ifJwsePGfaJdUM/NAn2cA9T4SXFGVyj8J0E33ue064l0iCePoQtmaTuWZn1ZlM0LdchJB/WWcMZK9TrrlTc2pjt9tF4pVLrMCyUmKxGuunOoAKWrBciXiAXoMtutSiDvWdowJd97/9+ooUVjKyQOxsy7iE4dIHMuduPtzsWWeza06VFljdTVfYKORXKai+PnetadWs3Ldum/h/dCaERfWBBxzuGOxHvY7JfEBAmOGjfTboQyjccscqV5DkPniRojPTnh+IQE65gxuyd9aOEAd8IUI1p+wV3Tl66JIZY3phtbxJHZdRRHpCPEYr01uKg39k8MgPLpjimuCDw/ub9RZVk9Gy2M2992/0ntAHzdc/9cAjD8Vh4PMMamV4Lzv/Mqao88oXZu1IhvdakdAN6v3703HLS32G0HmRtO1+8OMaSnRnYDD5fLr9eXrrB9uWYDHeNakjm/N2iIb/VPpvnK19k27o4Nur6wCB56pk3P9JVRN+VbJNcGTDVomJTOQkRAGcuBX3oPE5XFQv8fgax17/AroiqKdPmrYECAg4Yl+d7fPVUmd8wVsax3Tv4bhTqHPAEJMyhQZPG+HmFAJaJZMYK0IdoXzsI5qhp2WYHdNHU4ivpEJLcaSUVe4QNDgnZjY1kSef0bDm+4XqEqTwdvz3a4wknsUunIiHFmAa52Kp+dpocsvLUvrL15RjiIeTblchJnXSdhMTACGbvNlOgWEB5tyra8QNnHcluviW0jpqUhrrUw==
+  template:
+    metadata:
+      name: windmill-db-url
+      namespace: glasswing
+    type: Opaque
