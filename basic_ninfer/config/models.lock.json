@@ -156,6 +156,7 @@
       "artifact_filename": "Muse-Glimmer-1.5-30B-Uncensored-NVFP4-ninferall-v4.ninfer",
       "artifact_format": "ninferall-v4",
       "artifact_bytes": 19308251140,
+      "artifact_sha256": "6bebf193df6808a0d0d500f57deab196e4d1cd323c0e10bf76e2d8201deb934d",
       "base_model_repository": "OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored",
       "quantization": "NVFP4 (W4A4 on Blackwell / W4A16 on Ada), dense 30B, uncensored (OpenUncensored runtime ablation)",
       "license": "apache-2.0",
