@@ -68,6 +68,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30130 | vaultwarden (passwords) | http://192.168.68.62:30130 |
 | 30131 | meilisearch (full-text search) | http://192.168.68.62:30131 |
 | 30132 | windmill (scripts/workflows) | http://192.168.68.62:30132 |
+| 30133 | hindsight controlplane (memory bank UI) | http://192.168.68.62:30133 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
 **hostNetwork (no NodePort):** — none since 2027-01-01. **Dagu deprecated**: the
@@ -75,11 +76,13 @@ workflow scheduler moved entirely to **windmill** (cron triggers in the `glasswi
 workspace; UI `http://192.168.68.62:30132`). All three former DAGs (dreaming,
 check-updates, stack-health-check) are windmill cron triggers now.
 
-**Next app port: 30133.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
+**Next app port: 30134.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
 ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent memory
 engine — native MCP `/mcp`; replaced open-notebook 2027-01-01; reuses CNPG
-Postgres + TEI embeddings + agentgateway LLM), dreaming (windmill cron trigger
+Postgres + TEI embeddings + agentgateway LLM; MCP `/mcp` gateway-only, but the
+**Control Plane UI** is a separate NodePort `:30133` — the memory-bank dashboard),
+dreaming (windmill cron trigger
 `f/automation/six-hourly-dreaming` triggers a k8s Job via the windmill worker +
 windmill-sa RBAC — legacy; consolidation now native in hindsight).
 
