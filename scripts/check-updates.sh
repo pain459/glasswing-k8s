@@ -3,7 +3,7 @@
 # f/automation/check-updates (windmill workspace glasswing, glasswing-k8s).
 # The schedule lives in windmill (Mon 09:00 IST, cron trigger
 # f/automation/mon-check-updates; runs/logs/history in the windmill UI).
-# The script posts a dated Run note to the glasswing-k8s Open Notebook notebook.
+# The script posts a dated Run memory to the glasswing-k8s Hindsight bank (REST retain).
 # Auth: windmill API token from the windmill-api-token secret (SealedSecret).
 # On-demand audit:  bash scripts/check-updates.sh
 set -euo pipefail
