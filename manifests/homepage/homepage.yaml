@@ -1,9 +1,10 @@
 # Homepage (gethomepage) — declarative start page / launcher dashboard.
-# Port registry: 30137 -> 3000. REPLACES Homarr (declarative YAML ConfigMap,
-# git-managed — no UI-built boards, no SQLite, no receipt/cache quirk). Each app
-# in the stack is a launcher tile in services.yaml; edit the ConfigMap in git ->
-# Flux applies -> tiles appear (no manual clicks). GOA: stateless (config =
-# ConfigMap, no PVC/DB). HOMEPAGE_ALLOWED_HOSTS required for non-localhost access.
+# Port registry: 30101 -> 3000 (REUSES Homarr's port — Homarr deprecated).
+# REPLACES Homarr (declarative YAML ConfigMap, git-managed — no UI-built boards,
+# no SQLite, no receipt/cache quirk). Each app in the stack is a launcher tile in
+# services.yaml; edit the ConfigMap in git -> Flux applies -> tiles appear (no
+# manual clicks). GOA: stateless (config = ConfigMap, no PVC/DB).
+# HOMEPAGE_ALLOWED_HOSTS required for non-localhost access.
 # Icons: homarr-labs/dashboard-icons CDN (always available). Optional widgets
 # (search/resources) in widgets.yaml. kubernetes.yaml + docker.yaml empty (manual
 # services — no auto-discovery needed for a fixed homelab).
@@ -44,7 +45,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: "$(MY_POD_IP):3000,192.168.68.62:30137,192.168.68.62"
+              value: "$(MY_POD_IP):3000,192.168.68.62:30101,192.168.68.62"
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
@@ -261,4 +262,4 @@ spec:
     - name: http
       port: 3000
       targetPort: http
-      nodePort: 30137
+      nodePort: 30101

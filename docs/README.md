@@ -25,7 +25,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 - **GitOps:** FluxCD 2.10.2 syncs `manifests/` from `origin/main`. Committed
   manifests are the source of truth — uncommitted cluster edits get overwritten.
 - **Access:** NodePort only (`http://192.168.68.62:<port>`). Service directory:
-  Homarr `:30101`. Monitoring: Grafana `:30110`.
+  Homepage `:30101` (declarative; replaces Homarr). Monitoring: Grafana `:30110`.
 - **Gateway:** agentgateway v1.9.0 — ONE endpoint (`:30105`) serving MCP (`/mcp`,
   6 targets / 99 tools) + LLM (`/v1`) + embeddings.
 - **Data:** shared CloudNativePG cluster `glasswing-postgres` for all systems;
@@ -38,7 +38,7 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | Port | Service | Access |
 |---|---|---|
 | 30100 | uptime-kuma | http://192.168.68.62:30100 |
-| 30101 | **homarr** (service directory / dashboard) | http://192.168.68.62:30101 |
+| 30101 | **homepage** (declarative start page / launcher — replaces Homarr) | http://192.168.68.62:30101 |
 | 30102 | plex (hostNetwork; also 32400 + GDM UDP 32414) | http://192.168.68.62:30102 |
 | 30103 | ~~open-notebook web~~ (retired 2027-01-01 — hindsight) | — |
 | 30104 | ~~open-notebook API~~ (retired 2027-01-01 — hindsight) | — |
@@ -73,7 +73,6 @@ GitOps, an LLM/MCP gateway, and a shared PostgreSQL.
 | 30134 | karakeep (bookmarks / read-later + AI tags) | http://192.168.68.62:30134 |
 | 30135 | paperless (document archive + OCR) | http://192.168.68.62:30135 |
 | 30136 | vikunja (tasks / todo / kanban) | http://192.168.68.62:30136 |
-| 30137 | homepage (declarative start page / launcher) | http://192.168.68.62:30137 |
 | 32160/32504 | traefik (webnode/websecurenode) | — |
 
 **hostNetwork (no NodePort):** — none since 2027-01-01. **Dagu deprecated**: the
@@ -81,7 +80,7 @@ workflow scheduler moved entirely to **windmill** (cron triggers in the `glasswi
 workspace; UI `http://192.168.68.62:30132`). All three former DAGs (dreaming,
 check-updates, stack-health-check) are windmill cron triggers now.
 
-**Next app port: 30138.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
+**Next app port: 30137.** Gateway-only ClusterIP stacks (no NodePort): browser-mcp
 `:8931`, embeddings `:80`, dbhub `:8080`, kubernetes-mcp `:8080`, flux-mcp `:8080`,
 ninfer `:8080` (accessed via the gateway), **hindsight `:8888`** (agent memory
 engine — native MCP `/mcp`; replaced open-notebook 2027-01-01; reuses CNPG
