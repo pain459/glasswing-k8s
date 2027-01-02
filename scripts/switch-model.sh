@@ -126,21 +126,35 @@ switch() {
   [[ -f "$src/ninfer.ini" && -f "$src/models.ini" ]] || die "config dir missing: $src"
 
   local cur; cur="$(current_model || true)"
+  local skip_to_wait=0
   if [[ "$cur" == "$model" ]]; then
-    echo "Already resident: $model (nothing to do)"
-    sync_opencode "$model"
-    return 0
+    echo "Config already resident: $model"
+    # Verify it's actually loaded; if not, skip regen/commit and go straight to reconcile+wait.
+    local key_chk; key_chk="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+    local pod_chk served_chk=""
+    pod_chk="$(kubectl get pods -n glasswing -l app.kubernetes.io/name=ninfer --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}' 2>/dev/null || true)"
+    if [ -n "$key_chk" ] && [ -n "$pod_chk" ]; then
+      served_chk="$(kubectl exec -n glasswing "$pod_chk" -- curl -sf -m 5 -H "Authorization: Bearer $key_chk" http://127.0.0.1:8080/v1/models 2>/dev/null || true)"
+    fi
+    if echo "$served_chk" | python3 -c "import sys,json; d=json.load(sys.stdin); ids=[m['id'] for m in d.get('data',[])]; raise SystemExit(0 if '$model' in ids else 1)" 2>/dev/null; then
+      echo "Model is loaded and serving. Nothing to do."
+      sync_opencode "$model"
+      return 0
+    fi
+    echo "Model is NOT loaded/serving — will reconcile+wait+verify (skipping regen/commit)."
+    skip_to_wait=1
   fi
 
-  echo "[1/6] Stopping host basic-ninfer containers (GPU exclusivity)..."
-  local ids; ids="$(docker ps -q --filter 'name=basic-ninfer-' 2>/dev/null || true)"
-  if [[ -n "$ids" ]]; then
-    for id in $ids; do sudo docker stop "$id" >/dev/null 2>&1 || true; done
-    for id in $ids; do sudo docker rm "$id" >/dev/null 2>&1 || true; done
-  fi
+  if [ "$skip_to_wait" -eq 0 ]; then
+    echo "[1/6] Stopping host basic-ninfer containers (GPU exclusivity)..."
+    local ids; ids="$(docker ps -q --filter 'name=basic-ninfer-' 2>/dev/null || true)"
+    if [[ -n "$ids" ]]; then
+      for id in $ids; do sudo docker stop "$id" >/dev/null 2>&1 || true; done
+      for id in $ids; do sudo docker rm "$id" >/dev/null 2>&1 || true; done
+    fi
 
-  echo "[2/6] Regenerating ConfigMap from config-$profile/ ..."
-  NINFER_SRC="$src" NINFER_PROFILE="$profile" NINFER_MODEL="$model" python3 - <<'PYEOF'
+    echo "[2/6] Regenerating ConfigMap from config-$profile/ ..."
+    NINFER_SRC="$src" NINFER_PROFILE="$profile" NINFER_MODEL="$model" python3 - <<'PYEOF'
 import os, yaml, pathlib
 src = pathlib.Path(os.environ["NINFER_SRC"])
 profile, model = os.environ["NINFER_PROFILE"], os.environ["NINFER_MODEL"]
@@ -165,8 +179,8 @@ out = (f"# GENERATED - do not edit by hand; scripts/switch-model.sh regenerates 
 pathlib.Path("manifests/ninfer/ninfer-config.yaml").write_text(out)
 PYEOF
 
-  echo "[3/6] Patching ninfer.yaml (cache path + image)..."
-  python3 - "$cache" "$image" <<'PYEOF'
+    echo "[3/6] Patching ninfer.yaml (cache path + image)..."
+    python3 - "$cache" "$image" <<'PYEOF'
 import re, sys, pathlib
 cache, image = sys.argv[1], sys.argv[2]
 p = pathlib.Path("manifests/ninfer/ninfer.yaml")
@@ -176,17 +190,20 @@ t = re.sub(r"image: ghcr\.io/iamwavecut/ninfer-all:\S+", f"image: {image}", t)
 p.write_text(t)
 PYEOF
 
-  echo "[4/6] Gateway llm.models: all models pre-registered (no patch needed; resident = ninfer backend)."
-  # When all models are registered in the gateway, switching only changes the
-  # ninfer backend (ConfigMap/image/cache). The gateway keeps the full model list.
+    echo "[4/6] Gateway llm.models: all models pre-registered (no patch needed; resident = ninfer backend)."
+    # When all models are registered in the gateway, switching only changes the
+    # ninfer backend (ConfigMap/image/cache). The gateway keeps the full model list.
 
-  echo "[5/6] Committing + pushing..."
-  git -C "$ROOT" add manifests/ninfer manifests/mcp-gateway
-  if git -C "$ROOT" diff --cached --quiet; then
-    echo "  (no manifest changes — same model/profile; nothing to commit)"
+    echo "[5/6] Committing + pushing..."
+    git -C "$ROOT" add manifests/ninfer manifests/mcp-gateway
+    if git -C "$ROOT" diff --cached --quiet; then
+      echo "  (no manifest changes — same model/profile; nothing to commit)"
+    else
+      git -C "$ROOT" commit -m "ninfer: switch resident model -> $model" -q
+      git -C "$ROOT" push origin main -q
+    fi
   else
-    git -C "$ROOT" commit -m "ninfer: switch resident model -> $model" -q
-    git -C "$ROOT" push origin main -q
+    echo "[1-5/6] Skipping regen/commit (config already matches $model)."
   fi
 
   echo "[6/6] Triggering Flux reconcile (best-effort) and waiting for model load..."
