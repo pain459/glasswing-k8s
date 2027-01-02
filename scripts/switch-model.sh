@@ -190,7 +190,21 @@ PYEOF
   fi
 
   echo "[6/6] Reconciling Flux + waiting for rollout (model load can take minutes)..."
-  flux reconcile kustomization glasswing -n flux-system --with-source --timeout=3m
+  local reconcile_attempts=0
+  local max_reconcile_attempts=3
+  while [ $reconcile_attempts -lt $max_reconcile_attempts ]; do
+    reconcile_attempts=$((reconcile_attempts + 1))
+    echo "  Flux reconcile attempt $reconcile_attempts/$max_reconcile_attempts..."
+    if flux reconcile kustomization glasswing -n flux-system --with-source --timeout=10m; then
+      break
+    fi
+    if [ $reconcile_attempts -lt $max_reconcile_attempts ]; then
+      echo "  Reconcile failed, retrying in 10s..."
+      sleep 10
+    else
+      echo "  [WARN] Flux reconcile failed after $max_reconcile_attempts attempts (continuing — rollout wait will verify)"
+    fi
+  done
   kubectl rollout status deployment/ninfer -n glasswing --timeout=25m
   kubectl rollout status deployment/mcp-gateway -n glasswing --timeout=5m || true
 
