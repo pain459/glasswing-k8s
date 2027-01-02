@@ -189,38 +189,69 @@ PYEOF
     git -C "$ROOT" push origin main -q
   fi
 
-  echo "[6/6] Reconciling Flux + waiting for rollout (model load can take minutes)..."
-  local reconcile_attempts=0
-  local max_reconcile_attempts=3
-  while [ $reconcile_attempts -lt $max_reconcile_attempts ]; do
-    reconcile_attempts=$((reconcile_attempts + 1))
-    echo "  Flux reconcile attempt $reconcile_attempts/$max_reconcile_attempts..."
-    if flux reconcile kustomization glasswing -n flux-system --with-source --timeout=10m; then
-      break
-    fi
-    if [ $reconcile_attempts -lt $max_reconcile_attempts ]; then
-      echo "  Reconcile failed, retrying in 10s..."
-      sleep 10
-    else
-      echo "  [WARN] Flux reconcile failed after $max_reconcile_attempts attempts (continuing — rollout wait will verify)"
-    fi
-  done
-  kubectl rollout status deployment/ninfer -n glasswing --timeout=25m
-  kubectl rollout status deployment/mcp-gateway -n glasswing --timeout=5m || true
+  echo "[6/6] Triggering Flux reconcile (best-effort) and waiting for model load..."
+  # Trigger reconcile but don't block the whole switch on Flux's reconcile timeout.
+  # The push already happened — Flux will pick it up. We watch the actual rollout below.
+  flux reconcile kustomization glasswing -n flux-system --with-source --timeout=2m 2>&1 | sed 's/^/  /' \
+    || echo "  (reconcile timed out/failed — continuing; watching rollout directly)"
 
-  echo "[verify] waiting for ninfer to report the model as loaded..."
-  local key; key="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' | base64 -d)"
+  local key
+  key="$(kubectl get secret ninfer-secrets -n glasswing -o jsonpath='{.data.ninfer-api-key}' 2>/dev/null | base64 -d 2>/dev/null || true)"
+  [ -n "$key" ] || die "cannot read ninfer-secrets (needed for model verification)"
+
   local deadline=$(( $(date +%s) + 1500 ))  # 25 min
   local loaded=0
+  echo "  Watching ninfer rollout + model load (timeout 25m). Ctrl-C to stop waiting (deploy continues)."
+  echo "  Flux status:"
+  flux get kustomizations -n flux-system glasswing 2>/dev/null | sed 's/^/    /' || true
+
   while [ "$(date +%s)" -lt "$deadline" ]; do
-    local served
-    served="$(kubectl exec -n glasswing deploy/ninfer -- curl -sf -m 10 -H "Authorization: Bearer $key" http://127.0.0.1:8080/v1/models 2>/dev/null || true)"
-    if echo "$served" | python3 -c "import sys,json; d=json.load(sys.stdin); ids=[m['id'] for m in d.get('data',[])]; raise SystemExit(0 if '$model' in ids else 1)" 2>/dev/null; then
-      loaded=1; break
+    local now; now="$(date +%H:%M:%S)"
+    local pod
+    pod="$(kubectl get pods -n glasswing -l app.kubernetes.io/name=ninfer --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}' 2>/dev/null || true)"
+    local podline
+    podline="$(kubectl get pods -n glasswing -l app.kubernetes.io/name=ninfer --sort-by=.metadata.creationTimestamp \
+      -o custom-columns='NAME:.metadata.name,PHASE:.status.phase,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount,START:.metadata.creationTimestamp' \
+      --no-headers 2>/dev/null | tail -n 2 | tr '\n' '; ' || true)"
+
+    # Check if target model is loaded (only when pod exists)
+    local served=""
+    if [ -n "$pod" ]; then
+      served="$(kubectl exec -n glasswing "$pod" -- curl -sf -m 5 -H "Authorization: Bearer $key" http://127.0.0.1:8080/v1/models 2>/dev/null || true)"
     fi
-    echo "  ... model not loaded yet ($(date +%H:%M:%S))"; sleep 10
+    if echo "$served" | python3 -c "import sys,json; d=json.load(sys.stdin); ids=[m['id'] for m in d.get('data',[])]; raise SystemExit(0 if '$model' in ids else 1)" 2>/dev/null; then
+      echo "  [$now] model loaded: $model (pod: ${pod:-unknown})"
+      loaded=1
+      break
+    fi
+
+    # Show recent log line for progress (model loading prints progress)
+    local logline="(no pod yet)"
+    if [ -n "$pod" ]; then
+      logline="$(kubectl logs -n glasswing "$pod" --tail=1 --since=20s 2>/dev/null | tail -n 1 | cut -c1-200 || true)"
+      [ -z "$logline" ] && logline="(no recent logs; pod may still be starting/loading)"
+    fi
+
+    echo "  [$now] pods: ${podline:-(none)}"
+    echo "         log: $logline"
+    sleep 10
   done
-  [ "$loaded" -eq 1 ] || die "timed out waiting for '$model' to load in ninfer"
+
+  [ "$loaded" -eq 1 ] || {
+    echo "  --- diagnostics (timeout) ---"
+    echo "  Flux kustomization:"
+    flux get kustomizations -n flux-system glasswing 2>/dev/null || true
+    echo "  Pods:"
+    kubectl get pods -n glasswing -l app.kubernetes.io/name=ninfer -o wide 2>/dev/null || true
+    echo "  Recent events:"
+    kubectl get events -n glasswing --sort-by=.lastTimestamp --field-selector involvedObject.kind=Pod 2>/dev/null | tail -n 20 || true
+    echo "  Ninfer logs (tail):"
+    kubectl logs -n glasswing deploy/ninfer --tail=60 2>/dev/null || true
+    die "timed out waiting for '$model' to load in ninfer"
+  }
+
+  # Best-effort: gateway rollout (does not block model readiness)
+  kubectl rollout status deployment/mcp-gateway -n glasswing --timeout=5m 2>/dev/null || echo "  (gateway rollout not confirmed; continuing)"
 
   echo "[verify] confirming real chat completion through the gateway..."
   local reply
